@@ -39,26 +39,26 @@ of how each module maps to interpreter-design and OOP concepts.
 - Python 3.9+
 
 ### Installation
-\`\`\`bash
+```bash
 git clone https://github.com/Basem3sam/smartsim-home-automation.git
 cd smartsim-home-automation
 pip install -r requirements.txt
-\`\`\`
+```
 
 ### Run the app
-\`\`\`bash
+```bash
 python app.py
-\`\`\`
+```
 
 Then open your browser at `http://localhost:5000`
 
 ## 📖 Example Rules
 
-\`\`\`
+```
 IF temperature_livingroom > 28 THEN turn_on(AC_livingroom)
 IF motion_detected AND door_open THEN turn_on(hallway_light)
 IF time == 22:00 THEN turn_off(all_lights)
-\`\`\`
+```
 
 ## 🧠 Concepts Demonstrated
 
