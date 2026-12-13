@@ -40,7 +40,7 @@ of how each module maps to interpreter-design and OOP concepts.
 
 ### Installation
 \`\`\`bash
-git clone https://github.com/<your-username>/smartsim-home-automation.git
+git clone https://github.com/Basem3sam/smartsim-home-automation.git
 cd smartsim-home-automation
 pip install -r requirements.txt
 \`\`\`
@@ -73,13 +73,13 @@ IF time == 22:00 THEN turn_off(all_lights)
 
 ## 📸 Screenshots
 
-_(ضيف سكرين شوت من الواجهة هنا بعد ما تخلص)_
+_(Placeholder)_
 
 ## 📄 License
 
-MIT License — feel free to use this for learning purposes.
+[`MIT License`](LICENCE) — feel free to use this for learning purposes.
 
 ## 👤 Author
 
-<Your Name> — built as a practical exam project for Dynamic Programming
+Basem Esam — built as a practical exam project for Dynamic Programming
 Languages course.
