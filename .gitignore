@@ -8,3 +8,4 @@ venv/
 # Dev scripts (not part of the project)
 scripts/
 export/
+*.zip
