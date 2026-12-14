@@ -1,6 +1,8 @@
 from core.devices.base_device import Device
+from core.registry import register_device
 
 
+@register_device("light")
 class Light(Device):
     def __init__(self, device_id: str, name: str, room: str, brightness: int = 100):
         super().__init__(device_id, name, room)

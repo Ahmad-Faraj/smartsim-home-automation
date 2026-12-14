@@ -1,6 +1,8 @@
 from core.devices.base_device import Device
+from core.registry import register_device
 
 
+@register_device("thermostat")
 class Thermostat(Device):
     def __init__(
         self,
