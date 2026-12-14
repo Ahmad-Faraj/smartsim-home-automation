@@ -16,6 +16,7 @@
     </div>
 
     <div class="time-controls" aria-label="House clock">
+      <span data-icon="clock"></span>
       <time id="clock">--:--</time>
       <div class="segmented" role="group" aria-label="Advance the clock">
         <button type="button" data-tick="1">+1 min</button>
@@ -27,52 +28,28 @@
       </form>
     </div>
 
-    <button id="reset" type="button">Reset house</button>
+    <button id="reset" type="button" class="icon-button"><span data-icon="reset"></span>Reset</button>
   </header>
 
   <main class="layout">
-    <section class="column center" aria-labelledby="plan-title">
-      <div class="panel-head">
-        <h2 id="plan-title">Home</h2>
-        <div class="scenes" role="group" aria-label="Whole-house commands">
-          <button type="button" data-command="turn_on(all_lights)">All lights on</button>
-          <button type="button" data-command="turn_off(all_lights)">All lights off</button>
-        </div>
-      </div>
+    <section class="center" aria-label="Floor plan">
       <div id="floor-plan" class="floor-plan"></div>
-
-      <section class="rules" aria-labelledby="rules-title">
-        <form id="rule-form" class="rule-form">
-          <h2 id="rules-title">Rules</h2>
-          <input id="rule-input" type="text" autocomplete="off" spellcheck="false" required
-                 placeholder="IF door_open THEN turn_on(hallway_light)" aria-label="New rule">
-          <button type="submit" class="primary">Add</button>
-        </form>
-        <div class="examples" aria-label="Example rules">
-          <span>Try:</span>
-          <button type="button" data-rule="IF door_open THEN turn_on(hallway_light)">door opens</button>
-          <button type="button" data-rule="IF temperature_livingroom > 26 THEN turn_on(AC_livingroom)">too warm</button>
-          <button type="button" data-rule="IF time == 22:00 THEN turn_off(all_lights)">at 22:00</button>
-        </div>
-        <ul id="rules-list" class="rules-list"></ul>
-      </section>
     </section>
 
-    <aside class="column right">
-      <section class="panel details-panel" aria-live="polite">
+    <aside class="side">
+      <section class="panel sidebar" aria-live="polite">
         <div id="details"></div>
       </section>
 
       <section class="panel console-panel" aria-labelledby="console-title">
         <div class="panel-head">
-          <h2 id="console-title">Interpreter</h2>
+          <h2 id="console-title"><span data-icon="terminal"></span>Interpreter</h2>
           <button id="console-clear" type="button" class="link">Clear</button>
         </div>
         <form id="command-form" class="command-form">
           <span class="prompt" aria-hidden="true">&gt;</span>
           <input id="command-input" type="text" autocomplete="off" spellcheck="false" required
                  placeholder="turn_on(all_lights)" aria-label="Command to run">
-          <button type="submit" class="primary">Run</button>
         </form>
         <ol id="console" class="console"></ol>
       </section>

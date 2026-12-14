@@ -56,7 +56,7 @@ const PLACES = {
   hallway_sensor: [562, 418],
 };
 
-/* Environment variables that belong with a device or a room. */
+/* Environment variables that belong with a device or a room, and how to show them. */
 const RELATED = {
   AC_livingroom: ["temperature_livingroom"],
   front_door: ["door_open"],
@@ -66,10 +66,10 @@ const ROOM_VARIABLES = {
   livingroom: ["temperature_livingroom"],
   hallway: ["door_open", "motion_detected"],
 };
-const VARIABLE_LABELS = {
-  temperature_livingroom: "Room temperature",
-  door_open: "Front door open",
-  motion_detected: "Someone in the hallway",
+const VARIABLES = {
+  temperature_livingroom: { icon: "thermometer", label: "Room", step: 1, unit: "°" },
+  door_open: { icon: "door", label: "Door open" },
+  motion_detected: { icon: "person", label: "Someone here" },
 };
 
 const NIGHT_START = 19 * 60;
@@ -77,44 +77,44 @@ const NIGHT_END = 6 * 60;
 
 /* ---------- dispatch tables, one entry per device type ---------- */
 
-/* What a device looks like in words: state pill and lists. */
+/* A device in a few words: its icon, a state and a tone ("on", "alert", "idle"). */
 const DEVICE_VIEWS = {
   Light(device) {
-    return { kind: "Light", tone: device.is_on ? "on" : "idle", state: device.is_on ? `On · ${device.brightness}%` : "Off" };
+    return { icon: "bulb", tone: device.is_on ? "on" : "idle", state: device.is_on ? `${device.brightness}%` : "Off" };
   },
   Thermostat(device) {
-    return { kind: "Air conditioner", tone: device.is_on ? "on" : "idle", state: device.is_on ? `On · ${device.target_temp}°C` : "Off" };
+    return { icon: "wind", tone: device.is_on ? "on" : "idle", state: device.is_on ? `${show(device.target_temp)}°` : "Off" };
   },
   Lock(device) {
-    return { kind: "Lock", tone: device.is_locked ? "idle" : "alert", state: device.is_locked ? "Locked" : "Unlocked" };
+    return { icon: "lock", tone: device.is_locked ? "idle" : "alert", state: device.is_locked ? "Locked" : "Open" };
   },
   MotionSensor(device) {
-    if (!device.active) return { kind: "Motion sensor", tone: "idle", state: "Disarmed" };
-    return { kind: "Motion sensor", tone: device.motion_detected ? "on" : "idle", state: device.motion_detected ? "Motion" : "Clear" };
+    if (!device.active) return { icon: "sensor", tone: "idle", state: "Off" };
+    return { icon: "sensor", tone: device.motion_detected ? "on" : "idle", state: device.motion_detected ? "Motion" : "Clear" };
   },
 };
 
-/* The settings panel for each device type. Every control is a command. */
+/* The settings for each device type. Every control sends a command. */
 const DEVICE_CONTROLS = {
   Light(device) {
     return [
-      switchRow("Power", device.is_on, `turn_on(${device.id})`, `turn_off(${device.id})`),
-      sliderRow("Brightness", device.brightness, { min: 0, max: 100, step: 5, unit: "%" },
-        (value) => `set_brightness(${device.id}, ${value})`),
+      switchRow("power", "Power", device.is_on, `turn_on(${device.id})`, `turn_off(${device.id})`),
+      sliderRow("sun", "Brightness", device.brightness, (value) => `set_brightness(${device.id}, ${value})`),
     ];
   },
   Thermostat(device) {
     return [
-      switchRow("Power", device.is_on, `turn_on(${device.id})`, `turn_off(${device.id})`),
-      stepperRow("Target", device.target_temp, 0.5, "°C",
-        (value) => `set_target_temp(${device.id}, ${value})`),
+      switchRow("power", "Power", device.is_on, `turn_on(${device.id})`, `turn_off(${device.id})`),
+      row("target", "Target", stepper(device.target_temp, "°",
+        { "data-command": `set_target_temp(${device.id}, ${show(device.target_temp - 0.5)})` },
+        { "data-command": `set_target_temp(${device.id}, ${show(device.target_temp + 0.5)})` })),
     ];
   },
   Lock(device) {
-    return [switchRow("Locked", device.is_locked, `turn_on(${device.id})`, `turn_off(${device.id})`)];
+    return [switchRow("lock", "Locked", device.is_locked, `turn_on(${device.id})`, `turn_off(${device.id})`)];
   },
   MotionSensor(device) {
-    return [switchRow("Armed", device.active, `turn_on(${device.id})`, `turn_off(${device.id})`)];
+    return [switchRow("sensor", "Armed", device.active, `turn_on(${device.id})`, `turn_off(${device.id})`)];
   },
 };
 
@@ -213,16 +213,42 @@ function svg(tag, attrs, ...children) {
   return node;
 }
 
+/* Line icons, 24x24, drawn with the current text colour. */
+const ring = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+const ICONS = {
+  clock: [ring(12, 12, 9), "M12 7v5l3 2"],
+  thermometer: ["M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"],
+  target: [ring(12, 12, 8), ring(12, 12, 3)],
+  sun: [ring(12, 12, 4), "M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"],
+  power: ["M12 3v9", "M17.7 6.3a8 8 0 1 1-11.4 0"],
+  bulb: ["M9 18h6M10 21h4", "M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"],
+  "bulb-off": ["M9 18h6M10 21h4", "M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z", "M4 4l16 16"],
+  wind: ["M3 8h10a3 3 0 1 0-3-3", "M3 12h15a3 3 0 1 1-3 3", "M3 16h7"],
+  lock: ["M6 11h12v10H6z", "M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"],
+  sensor: ["M5 13a7 7 0 0 1 14 0", "M8.5 13a3.5 3.5 0 0 1 7 0", ring(12, 16, 1)],
+  person: [ring(12, 7, 3.5), "M5 21v-1a7 7 0 0 1 14 0v1"],
+  door: ["M4 21h16", "M6 21V3h12v18", ring(14.5, 12, 0.6)],
+  rules: ["M13 2L4 14h7l-1 8 9-12h-7z"],
+  home: ["M3 11l9-8 9 8", "M5 10v11h14V10"],
+  terminal: ["M4 17l5-5-5-5", "M12 19h8"],
+  reset: ["M3 12a9 9 0 1 0 3-6.7L3 8", "M3 3v5h5"],
+  plus: ["M12 5v14M5 12h14"],
+  back: ["M15 18l-6-6 6-6"],
+  next: ["M9 18l6-6-6-6"],
+  up: ["M6 15l6-6 6 6"],
+  down: ["M6 9l6 6 6-6"],
+};
+
+function icon(name) {
+  return svg("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true" },
+    ...(ICONS[name] || []).map((d) => svg("path", { d })));
+}
+
 function roomLabel(roomId) {
   const room = ROOMS.find((r) => r.id === roomId);
   if (room) return room.label;
   const words = String(roomId).replace(/_/g, " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
-function viewOf(device) {
-  const view = DEVICE_VIEWS[device.type];
-  return view ? view(device) : { kind: device.type, tone: device.is_on ? "on" : "idle", state: device.is_on ? "On" : "Off" };
 }
 
 /* 60.0 -> "60", true -> "true", "08:00" -> "08:00" */
@@ -278,7 +304,6 @@ function clearError() {
 }
 
 let latest = null;      // the last house state from the server
-let selection = null;   // { kind: "room" | "device", id }
 
 /* One API call: redraw with the new state and log what ran in the console. */
 async function call(method, path, body, label) {
@@ -456,177 +481,201 @@ function roomReading(roomId, state) {
   return parts.join(" · ");
 }
 
-/* ---------- details panel (what is selected) ---------- */
+/* ---------- sidebar: home, a room, a device, or the rules ---------- */
+
+let view = { kind: "home" };
+let firedRuleIds = new Set();
 
 function isSelected(kind, id) {
-  return selection !== null && selection.kind === kind && selection.id === id;
+  return view.kind === kind && view.id === id;
 }
 
-function select(kind, id) {
-  selection = { kind, id };
+function open(kind, id) {
+  view = { kind, id };
   if (latest) render(latest);
 }
 
-/* A row whose button runs a command. Shows the command it will run. */
-function switchRow(label, isOn, onCommand, offCommand) {
+/* icon + label on the left, a control on the right */
+function row(iconName, label, control) {
+  return el("div", { className: "row" }, icon(iconName), el("span", { className: "label", text: label }), control);
+}
+
+function switchRow(iconName, label, isOn, onCommand, offCommand) {
   const next = isOn ? offCommand : onCommand;
-  return el("div", { className: "control-row" },
-    el("div", {}, el("span", { className: "label", text: label }), el("code", { className: "runs", text: next })),
-    el("button", { className: "switch", attrs: { type: "button", role: "switch", "aria-checked": String(isOn), "aria-label": label, "data-command": next } }));
+  return row(iconName, label, el("button", {
+    className: "switch",
+    attrs: { type: "button", role: "switch", "aria-checked": String(isOn), "aria-label": label, title: next, "data-command": next },
+  }));
 }
 
-function sliderRow(label, value, range, makeCommand) {
-  const shown = el("span", { className: "control-value", text: `${value}${range.unit}` });
-  const runs = el("code", { className: "runs", text: makeCommand(value) });
-  const input = el("input", { attrs: { type: "range", min: range.min, max: range.max, step: range.step, value, "aria-label": label } });
-  input.addEventListener("input", () => {
-    shown.textContent = `${input.value}${range.unit}`;
-    runs.textContent = makeCommand(input.value);
-  });
+function sliderRow(iconName, label, value, makeCommand) {
+  const shown = el("span", { className: "value", text: `${value}%` });
+  const input = el("input", { attrs: { type: "range", min: 0, max: 100, step: 5, value, "aria-label": label } });
+  input.addEventListener("input", () => { shown.textContent = `${input.value}%`; });
   input.addEventListener("change", () => runCommand(makeCommand(input.value)));
-  return el("div", { className: "control-row stack" },
-    el("div", { className: "label-line" }, el("span", { className: "label", text: label }), shown), input, runs);
+  return el("div", { className: "row-group" }, row(iconName, label, shown), input);
 }
 
-function stepperRow(label, value, step, unit, makeCommand) {
-  const down = show(value - step);
-  const up = show(value + step);
-  return el("div", { className: "control-row" },
-    el("div", {}, el("span", { className: "label", text: label }), el("code", { className: "runs", text: makeCommand(up) })),
-    el("div", { className: "stepper" },
-      el("button", { text: "−", attrs: { type: "button", "aria-label": `${label} down`, "data-command": makeCommand(down) } }),
-      el("span", { className: "control-value", text: `${show(value)}${unit}` }),
-      el("button", { text: "+", attrs: { type: "button", "aria-label": `${label} up`, "data-command": makeCommand(up) } })));
+/* [down] value [up] - each arrow carries what it sends in data-* attributes */
+function stepper(value, unit, downAttrs, upAttrs) {
+  return el("div", { className: "stepper" },
+    el("button", { attrs: { type: "button", "aria-label": "Lower", ...downAttrs } }, icon("down")),
+    el("span", { className: "value", text: `${show(value)}${unit}` }),
+    el("button", { attrs: { type: "button", "aria-label": "Raise", ...upAttrs } }, icon("up")));
 }
 
-/* A control for an environment variable: a simulated reading, not a command. */
+/* A simulated reading (not a device command): a switch or up/down arrows. */
 function variableRow(name) {
   const value = latest.variables[name];
-  const label = VARIABLE_LABELS[name] || name;
+  const meta = VARIABLES[name] || { icon: "target", label: name, step: 1, unit: "" };
   if (typeof value === "boolean") {
-    return el("div", { className: "control-row" },
-      el("div", {}, el("span", { className: "label", text: label }), el("code", { className: "runs sim", text: `${name} = ${!value}` })),
-      el("button", { className: "switch", attrs: { type: "button", role: "switch", "aria-checked": String(value), "aria-label": label, "data-variable": name, "data-value": String(!value) } }));
+    return row(meta.icon, meta.label, el("button", {
+      className: "switch",
+      attrs: { type: "button", role: "switch", "aria-checked": String(value), "aria-label": meta.label, "data-variable": name, "data-value": String(!value) },
+    }));
   }
-  const shown = el("span", { className: "control-value", text: `${show(value)}°C` });
-  const runs = el("code", { className: "runs sim", text: `${name} = ${show(value)}` });
-  const input = el("input", { attrs: { type: "range", min: 10, max: 40, step: 0.5, value, "aria-label": label } });
-  input.addEventListener("input", () => {
-    shown.textContent = `${input.value}°C`;
-    runs.textContent = `${name} = ${input.value}`;
-  });
-  input.addEventListener("change", () => simulate(name, Number(input.value)));
-  return el("div", { className: "control-row stack" },
-    el("div", { className: "label-line" }, el("span", { className: "label", text: label }), shown), input, runs);
+  return row(meta.icon, meta.label, stepper(value, meta.unit,
+    { "data-variable": name, "data-value": String(value - meta.step) },
+    { "data-variable": name, "data-value": String(value + meta.step) }));
 }
 
-function group(title, rows) {
-  return el("section", { className: "control-group" }, el("h4", { text: title }), ...rows);
+function viewOf(device) {
+  const describe = DEVICE_VIEWS[device.type];
+  return describe ? describe(device) : { icon: "target", tone: device.is_on ? "on" : "idle", state: device.is_on ? "On" : "Off" };
 }
 
-function deviceButton(device) {
-  const view = viewOf(device);
-  return el("button", { attrs: { type: "button", "data-select": "device", "data-id": device.id } },
-    el("span", { text: device.name }),
-    el("span", { className: "state-pill", text: view.state, attrs: { "data-tone": view.tone } }));
+function itemButton(iconName, label, state, tone, attrs) {
+  return el("button", { className: "item", attrs: { type: "button", ...attrs } },
+    icon(iconName), el("span", { className: "label", text: label }),
+    el("span", { className: "state", text: state, attrs: { "data-tone": tone } }));
 }
 
-function deviceDetails(device) {
-  const view = viewOf(device);
+function deviceItem(device) {
+  const v = viewOf(device);
+  return itemButton(v.icon, device.name, v.state, v.tone, { "data-open": "device", "data-id": device.id });
+}
+
+function heading(iconName, text, pill) {
+  return el("div", { className: "heading" }, icon(iconName), el("h3", { text }), pill || null);
+}
+
+function backButton() {
+  return el("button", { className: "back", attrs: { type: "button", "data-open": "home" } }, icon("back"), el("span", { text: "Home" }));
+}
+
+function homeView() {
+  const rules = latest.rules.length;
+  return [
+    el("div", { className: "quick" },
+      el("button", { attrs: { type: "button", "data-command": "turn_on(all_lights)" } }, icon("bulb"), el("span", { text: "All on" })),
+      el("button", { attrs: { type: "button", "data-command": "turn_off(all_lights)" } }, icon("bulb-off"), el("span", { text: "All off" }))),
+    el("div", { className: "list" }, ...latest.devices.map(deviceItem)),
+    el("div", { className: "list" },
+      itemButton("rules", "Rules", rules ? String(rules) : "", "idle", { "data-open": "rules" })),
+  ];
+}
+
+function deviceView(device) {
+  const v = viewOf(device);
   const controls = DEVICE_CONTROLS[device.type];
-  const hood = el("details", { className: "under-hood" }, el("summary", { text: "Under the hood: type, id(), MRO" }));
-  hood.addEventListener("toggle", () => {
-    if (hood.open) fillInspector(hood, device.id);
+  const inspect = el("details", { className: "inspect" }, el("summary", { text: "Python object" }));
+  inspect.addEventListener("toggle", () => {
+    if (inspect.open) fillInspector(inspect, device.id);
+  });
+  return [
+    backButton(),
+    heading(v.icon, device.name, el("span", { className: "state", text: v.state, attrs: { "data-tone": v.tone } })),
+    el("div", { className: "list" },
+      ...(controls ? controls(device) : []),
+      ...(RELATED[device.id] || []).map(variableRow)),
+    inspect,
+  ];
+}
+
+function roomView(roomId) {
+  const devices = latest.devices.filter((d) => d.room === roomId);
+  return [
+    backButton(),
+    heading("home", roomLabel(roomId)),
+    (ROOM_VARIABLES[roomId] || []).length
+      ? el("div", { className: "list" }, ...ROOM_VARIABLES[roomId].map(variableRow)) : null,
+    devices.length
+      ? el("div", { className: "list" }, ...devices.map(deviceItem))
+      : el("p", { className: "empty", text: "No devices" }),
+  ];
+}
+
+const EXAMPLE_RULES = [
+  "IF door_open THEN turn_on(hallway_light)",
+  "IF temperature_livingroom > 26 THEN turn_on(AC_livingroom)",
+  "IF time == 22:00 THEN turn_off(all_lights)",
+];
+
+function rulesView() {
+  const input = el("input", {
+    attrs: { type: "text", autocomplete: "off", spellcheck: "false", required: "", placeholder: "IF ... THEN ...", "aria-label": "New rule" },
+  });
+  const form = el("form", { className: "rule-form" }, input,
+    el("button", { className: "primary", attrs: { type: "submit", "aria-label": "Add rule" } }, icon("plus")));
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    call("POST", "/add_rule", { rule: input.value }, input.value);
   });
 
+  const examples = el("div", { className: "examples" }, ...EXAMPLE_RULES.map((text) => {
+    const button = el("button", { text, attrs: { type: "button" } });
+    button.addEventListener("click", () => { input.value = text; input.focus(); });
+    return button;
+  }));
+
+  const rules = latest.rules.map((rule) =>
+    el("li", { className: firedRuleIds.has(rule.id) ? "fired" : "" },
+      el("span", { className: "rule-id", text: `#${rule.id}` }), el("code", { text: rule.text })));
+
   return [
-    el("div", { className: "detail-head" },
-      el("div", {},
-        el("h3", { text: device.name }),
-        el("div", { className: "detail-meta", text: `${view.kind} in the ${roomLabel(device.room).toLowerCase()} · ` },
-          el("code", { text: device.id }))),
-      el("span", { className: "state-pill", text: view.state, attrs: { "data-tone": view.tone } })),
-    controls ? group("Controls", controls(device)) : null,
-    RELATED[device.id] ? group("Environment (simulated)", RELATED[device.id].map(variableRow)) : null,
-    hood,
+    backButton(),
+    heading("rules", "Rules"),
+    form,
+    rules.length ? el("ul", { className: "rules-list" }, ...rules) : examples,
+    rules.length ? examples : null,
   ];
 }
 
-function roomDetails(roomId) {
-  const devices = latest.devices.filter((d) => d.room === roomId);
-  const list = devices.length
-    ? el("ul", { className: "device-list" }, ...devices.map((d) => el("li", {}, deviceButton(d))))
-    : el("p", { className: "empty", text: "No smart devices in this room." });
-  return [
-    el("div", { className: "detail-head" },
-      el("div", {},
-        el("h3", { text: roomLabel(roomId) }),
-        el("div", { className: "detail-meta", text: roomReading(roomId, latest) || "No readings" }))),
-    ROOM_VARIABLES[roomId] ? group("Environment (simulated)", ROOM_VARIABLES[roomId].map(variableRow)) : null,
-    group("Devices", [list]),
-  ];
-}
-
-function overview() {
-  return [el("div", { className: "details-empty" },
-    el("h3", { text: "Your home" }),
-    el("p", { text: "Click a room or a device on the plan. Each switch runs a command through the interpreter, and the steps show below." }),
-    el("div", { className: "chip-list" }, ...latest.devices.map(deviceButton)))];
-}
-
-function renderDetails() {
+function renderSidebar() {
   let nodes;
-  const device = selection && selection.kind === "device" && latest.devices.find((d) => d.id === selection.id);
-  if (device) nodes = deviceDetails(device);
-  else if (selection && selection.kind === "room") nodes = roomDetails(selection.id);
-  else nodes = overview();
+  const device = view.kind === "device" && latest.devices.find((d) => d.id === view.id);
+  if (device) nodes = deviceView(device);
+  else if (view.kind === "room") nodes = roomView(view.id);
+  else if (view.kind === "rules") nodes = rulesView();
+  else nodes = homeView();
   byId("details").replaceChildren(...nodes.filter(Boolean));
 }
 
-async function fillInspector(hood, deviceId) {
+async function fillInspector(box, deviceId) {
   try {
     const { devices } = await api("GET", "/devices");
     const device = devices.find((d) => d.id === deviceId);
     if (!device) return;
     const info = device.inspect;
-    const rows = [
+    const list = el("dl", { className: "kv" });
+    for (const [name, value] of [
       ["type()", info.type],
       ["id()", String(info.id)],
       ["__mro__", info.mro.join(" → ")],
       ["dir()", info.public_attributes.join(", ")],
-    ];
-    const list = el("dl", { className: "kv" });
-    for (const [name, value] of rows) list.append(el("dt", { text: name }), el("dd", { text: value }));
-    hood.querySelector("dl")?.remove();
-    hood.append(list);
+    ]) list.append(el("dt", { text: name }), el("dd", { text: value }));
+    box.querySelector("dl")?.remove();
+    box.append(list);
   } catch (error) {
     showError(error.message);
   }
 }
 
-/* ---------- the rest of the page ---------- */
-
-function renderClock(state) {
-  byId("clock").textContent = state.time;
-}
-
-let firedRuleIds = new Set();
-
-function renderRules(state) {
-  const items = state.rules.map((rule) =>
-    el("li", { className: firedRuleIds.has(rule.id) ? "just-fired" : "" },
-      el("span", { className: "rule-id", text: `#${rule.id}` }),
-      el("code", { text: rule.text })));
-  if (items.length === 0) items.push(el("li", { className: "empty", text: "No rules yet. Try one of the examples." }));
-  byId("rules-list").replaceChildren(...items);
-}
-
 function render(state) {
   latest = state;
-  renderClock(state);
+  byId("clock").textContent = state.time;
   updatePlan(state);
-  renderDetails();
-  renderRules(state);
+  renderSidebar();
 }
 
 /* ---------- interpreter console ---------- */
@@ -681,29 +730,28 @@ function traceView(trace, call, targets) {
     lines.push(traceLine(step.depth, step.method, step.source, step.result));
     if (call && step.method === "visit_FunctionCall") {
       // What visit_FunctionCall does between its visits (see interpreter.py).
-      lines.push(traceLine(step.depth + 1, "get_action", `("${call.name}")`, "registry function", true));
+      lines.push(traceLine(step.depth + 1, "get_action", `("${call.name}")`, undefined, true));
       lines.push(traceLine(step.depth + 1, "resolve_targets", `("${call.args[0].name}")`, `[${targets.join(", ")}]`, true));
     }
   }
   if (call) {
     const values = call.args.slice(1).map((arg) => show(arg.value ?? arg.name));
-    lines.push(traceLine(2, `${call.name}`, `([${targets.join(", ")}]${values.map((v) => `, ${v}`).join("")})`, "done", true));
+    lines.push(traceLine(2, `${call.name}`, `([${targets.join(", ")}]${values.map((v) => `, ${v}`).join("")})`, undefined, true));
   }
   return el("div", { className: "trace" }, ...lines);
 }
 
 function checksView(checks, fired) {
-  if (checks.length === 0) return el("p", { className: "empty", text: "No rules yet, so nothing else ran." });
+  if (checks.length === 0) return null;
   const firedIds = new Set(fired.map((f) => f.rule_id));
   return el("ul", { className: "checks" }, ...checks.map((check) => {
     let badge;
     if (check.error) badge = el("span", { className: "badge", text: "error", attrs: { title: check.error } });
     else badge = el("span", { className: check.value ? "badge true" : "badge", text: String(check.value) });
-    const note = firedIds.has(check.id) ? el("span", { className: "badge fired", text: "fired" })
-      : check.value ? el("span", { className: "badge", text: "no edge", attrs: { title: "Already true before: rules fire only when the condition turns true" } }) : null;
+    const note = firedIds.has(check.id) ? el("span", { className: "badge fired", text: "fired" }) : null;
     return el("li", {},
       el("div", { className: "check-head" }, el("span", { className: "rule-id", text: `#${check.id}` }), el("code", { text: check.source }), badge, note),
-      stage("visit trace", "", false, traceView(check.trace)));
+      stage("steps", "", false, traceView(check.trace)));
   }));
 }
 
@@ -716,30 +764,26 @@ function firedView(fired) {
 /* How each kind of console entry is written. */
 const CONSOLE_VIEWS = {
   command(x) {
-    const call = x.tree.call;
     return {
       label: "Run", source: x.source, body: [
-        stage("1 Lexer", `${x.tokens.length} tokens`, false, tokensView(x.tokens)),
-        stage("2 Parser", "parse_command() → AST", false, el("ul", { className: "tree" }, treeItem(x.tree))),
-        stage("3 Validator", "names and arguments checked", false, el("p", { text: `${call.name} exists, ${call.args[0].name} is a device or group, and the argument count matches.` })),
-        stage("4 Interpreter", "visit_ calls", true, traceView(x.trace, call, x.targets)),
+        stage("Lexer", `${x.tokens.length} tokens`, false, tokensView(x.tokens)),
+        stage("Parser", "AST", false, el("ul", { className: "tree" }, treeItem(x.tree))),
+        stage("Interpreter", `${x.trace.length} visits`, true, traceView(x.trace, x.tree.call, x.targets)),
       ],
     };
   },
   rule(x) {
     return {
       label: "Rule", source: x.source, body: [
-        el("p", { text: `Stored as rule #${x.id}. It runs when its condition turns from false to true.` }),
-        stage("1 Lexer", `${x.tokens.length} tokens`, false, tokensView(x.tokens)),
-        stage("2 Parser", "parse() → AST", true, el("ul", { className: "tree" }, treeItem(x.tree))),
-        stage("3 Validator", "every name exists", false, el("p", { text: "Condition names are house variables; the action target is a device or group." })),
+        stage("Lexer", `${x.tokens.length} tokens`, false, tokensView(x.tokens)),
+        stage("Parser", "AST", true, el("ul", { className: "tree" }, treeItem(x.tree))),
       ],
     };
   },
   simulate(x, fired) {
     return {
       label: "Set", source: `${x.variable} = ${show(x.after)}`, body: [
-        el("p", { text: `${x.variable} changed from ${show(x.before)} to ${show(x.after)}. Then run_rules() checked every rule:` }),
+        el("p", { className: "change", text: `${show(x.before)} → ${show(x.after)}` }),
         firedView(fired),
         checksView(x.checks, fired),
       ],
@@ -748,16 +792,16 @@ const CONSOLE_VIEWS = {
   tick(x, fired) {
     return {
       label: "Tick", source: `tick(${x.minutes})`, body: [
-        el("p", { text: `Clock ${x.before} → ${x.after}. run_rules() ran ${x.minutes} time(s), once per minute, so no time is skipped.` }),
+        el("p", { className: "change", text: `${x.before} → ${x.after}` }),
         firedView(fired),
-        stage("Rules now", "", fired.length > 0, checksView(x.checks, fired)),
+        checksView(x.checks, fired),
       ],
     };
   },
   reset(x) {
     return {
       label: "Reset", source: "reset()", body: [
-        el("p", { text: "Built a new House. The old one lost its last reference, so Device.__del__ ran for each old device (printed in the server terminal):" }),
+        el("p", { className: "change", text: "__del__ ran for:" }),
         el("ul", { className: "fired-list" }, ...x.destroyed.map((id) => el("li", { text: `Device ${id} destroyed` }))),
       ],
     };
@@ -768,13 +812,13 @@ const CONSOLE_VIEWS = {
 };
 
 function addEntry(explain, fired, time) {
-  const view = CONSOLE_VIEWS[explain.kind](explain, fired);
+  const shown = CONSOLE_VIEWS[explain.kind](explain, fired);
   const entry = el("details", { className: "entry", attrs: { "data-kind": explain.kind } },
     el("summary", {},
-      el("span", { className: "kind", text: view.label }),
-      el("span", { className: "src", text: view.source, attrs: { title: view.source } }),
+      el("span", { className: "kind", text: shown.label }),
+      el("span", { className: "src", text: shown.source, attrs: { title: shown.source } }),
       el("span", { className: "at", text: time })),
-    el("div", { className: "entry-body" }, ...view.body));
+    el("div", { className: "entry-body" }, ...shown.body.filter(Boolean)));
   entry.open = true;
 
   const list = byId("console");
@@ -784,40 +828,37 @@ function addEntry(explain, fired, time) {
   while (list.children.length > 30) list.lastElementChild.remove();
 
   firedRuleIds = new Set(fired.map((f) => f.rule_id));
-  if (latest) renderRules(latest);
+  if (latest && view.kind === "rules") renderSidebar();
 }
 
 function clearConsole() {
-  byId("console").replaceChildren(el("li", { className: "empty", text: "Press any switch or button: the command it runs, its tokens, its tree and each visit_ step show up here." }));
+  byId("console").replaceChildren(el("li", { className: "empty", text: "Nothing run yet" }));
 }
 
 /* ---------- start ---------- */
 
 document.addEventListener("DOMContentLoaded", async () => {
+  for (const slot of document.querySelectorAll("[data-icon]")) slot.replaceWith(icon(slot.dataset.icon));
   buildPlan();
   clearConsole();
 
-  // One click handler for every button that carries a command or a value.
+  // One click handler for every button that carries a command, a value or a view.
   document.addEventListener("click", (event) => {
-    const target = event.target.closest("[data-command], [data-variable], [data-select], [data-tick], [data-rule]");
+    const target = event.target.closest("[data-command], [data-variable], [data-open], [data-tick]");
     if (!target) return;
     const data = target.dataset;
     if (data.command) runCommand(data.command);
-    else if (data.variable) simulate(data.variable, data.value === "true");
-    else if (data.select) select(data.select, data.id);
+    else if (data.variable) simulate(data.variable, JSON.parse(data.value));
+    else if (data.open) open(data.open, data.id);
     else if (data.tick) call("POST", "/tick", { minutes: Number(data.tick) }, `tick(${data.tick})`);
-    else if (data.rule) {
-      byId("rule-input").value = data.rule;
-      byId("rule-input").focus();
-    }
   });
 
-  // The plan: a device marker (or the door) selects that device, a floor selects the room.
+  // The plan: a device marker (or the door) opens that device, a floor opens the room.
   const pick = (event) => {
     const marker = event.target.closest("[data-device-id]");
     const room = event.target.closest("[data-room]");
-    if (marker) select("device", marker.dataset.deviceId);
-    else if (room) select("room", room.dataset.room);
+    if (marker) open("device", marker.dataset.deviceId);
+    else if (room) open("room", room.dataset.room);
   };
   byId("floor-plan").addEventListener("click", pick);
   byId("floor-plan").addEventListener("keydown", (event) => {
@@ -825,12 +866,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       event.preventDefault();
       pick(event);
     }
-  });
-
-  byId("rule-form").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const input = byId("rule-input");
-    if (await call("POST", "/add_rule", { rule: input.value }, input.value)) input.value = "";
   });
 
   byId("command-form").addEventListener("submit", async (event) => {
