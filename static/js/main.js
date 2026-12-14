@@ -608,7 +608,7 @@ function roomView(roomId) {
 const EXAMPLE_RULES = [
   ["Door opens", "IF door_open THEN turn_on(hallway_light)"],
   ["Too warm", "IF temperature_livingroom > 26 THEN turn_on(AC_livingroom)"],
-  ["Lights out at 22:00", "IF time == 22:00 THEN turn_off(all_lights)"],
+  ["At 22:00", "IF time == 22:00 THEN turn_off(all_lights)"],
 ];
 
 /* "IF a > 1 THEN b(c)" -> two lines, keywords in bold */

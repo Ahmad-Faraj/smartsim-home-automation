@@ -257,8 +257,8 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
 .rule-form button { display: inline-flex; align-items: center; gap: 6px; }
 .rule-form .icon { width: 16px; height: 16px; }
 .section h4 { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
-.examples { display: flex; flex-wrap: wrap; gap: 6px; }
-.examples button { font-size: 13px; color: var(--ink-2); }
+.examples { display: flex; gap: 6px; }
+.examples button { font-size: 13px; padding: 5px 12px; color: var(--ink-2); }
 .rules-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; }
 .rules-list li { display: flex; gap: 10px; align-items: baseline; padding: 10px 14px; }
 .rules-list li + li { border-top: 1px solid var(--line); }
