@@ -14,7 +14,7 @@ from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
 from core.devices.inspector import inspect_device
-from core.errors import SmartSimError, UnknownRuleError
+from core.errors import SmartSimError, UnknownRuleError, UnknownTargetError
 from core.house import build_default_house
 from core.simulation_engine import SimulationEngine
 
@@ -28,6 +28,11 @@ class SmartSimState:
         # Flask serves requests on several threads; the House is not
         # thread-safe, so every request takes this lock while it uses it.
         self.lock = threading.RLock()
+
+    def reset(self) -> None:
+        """Throw the house away and start again from the default one."""
+        self.house = build_default_house()
+        self.engine = SimulationEngine(self.house)
 
 
 def create_app(house=None) -> Flask:
@@ -70,6 +75,29 @@ def create_app(house=None) -> Flask:
         with state.lock:
             state.house.remove_rule(rule_id)
             return jsonify({"deleted": rule_id, "state": state.house.snapshot()})
+
+    @app.post("/devices/<device_id>/action")
+    def device_action(device_id):
+        data = read_json_object()
+        action = data.get("action")
+        if not isinstance(action, str) or not action:
+            raise ValueError('"action" must be a non-empty string')
+        values = [data["value"]] if "value" in data else []
+        with state.lock:
+            try:
+                device = state.house.get_device(device_id)
+            except UnknownTargetError as exc:
+                return error_response(str(exc), type(exc).__name__, 404)
+            state.house.run_action(device_id, action, *values)
+            return jsonify(
+                {"device": device.to_dict(), "state": state.house.snapshot()}
+            )
+
+    @app.post("/reset")
+    def reset():
+        with state.lock:
+            state.reset()
+            return jsonify({"state": state.house.snapshot()})
 
     @app.post("/simulate")
     def simulate():
