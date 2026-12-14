@@ -62,14 +62,19 @@ IF time == 22:00 THEN turn_off(all_lights)
 
 ## 🧠 Concepts Demonstrated
 
-| Concept | Where |
-|---|---|
-| Memory management (references, mutability, copy strategies) | `core/memory_demo.py` |
-| First-class functions, closures, decorators | `core/registry.py`, `core/scheduler.py` |
-| Object models, polymorphism, dynamic dispatch, MRO | `core/devices/` |
-| Metaprogramming (`type()`, dynamic class creation) | `core/dynamic_factory.py` |
-| Interpreter design (lexer, parser, recursive descent) | `core/language/` |
-| Visitor pattern & runtime evaluation | `core/language/interpreter.py` |
+Each course section has a file you can open and run on its own
+(`python -m <module>`). Tested on Python 3.12: `dis` output differs
+between Python versions.
+
+| Section | Concept | Where | Run |
+|---|---|---|---|
+| 2 | Bytecode, `dis`, `__code__` | `core/bytecode_demo.py` | `python -m core.bytecode_demo` |
+| 3 | Abstract class vs Protocol | `core/devices/base_device.py` (ABC), `core/protocols.py` (Protocol) | |
+| 4 | References, copies, `gc`, destructor `__del__` | `core/memory_demo.py`, `Device.__del__` | `python -m core.memory_demo` |
+| 5 | Dispatch tables, closures, decorators | `core/registry.py`, `core/scheduler.py`, `COMPARISONS` in `interpreter.py` | `python -m core.scheduler` |
+| 6 | Inheritance, MRO, polymorphism, introspection | `core/devices/`, `smart_plug.py`, `inspector.py` | `python -m core.devices.smart_plug` |
+| 7 | `exec`, `@time_it`, `type()`, monkey-patching | `core/dynamic_factory.py` | `python -m core.dynamic_factory` |
+| 8–9 | Lexer, recursive descent parser, AST, visitor | `core/language/` | |
 
 ## 📸 Screenshots
 

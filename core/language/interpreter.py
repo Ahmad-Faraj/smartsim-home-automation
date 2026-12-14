@@ -20,6 +20,7 @@ import operator
 from dataclasses import dataclass
 
 from core.errors import ActionError, EvaluationError, ValidationError
+from core.protocols import HouseView
 from core.registry import get_action
 
 # Comparison symbols mapped to plain functions (first-class functions, Lab 5).
@@ -86,7 +87,7 @@ def check_arguments(name, action, values) -> None:
 
 
 class Interpreter(NodeVisitor):
-    def __init__(self, house):
+    def __init__(self, house: HouseView):
         self.house = house
 
     # ---------- public API ----------
