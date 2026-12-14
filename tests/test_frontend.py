@@ -20,7 +20,7 @@ INDEX_HTML = (ROOT / "templates" / "index.html").read_text(encoding="utf-8")
 STYLE_CSS = (ROOT / "static" / "css" / "style.css").read_text(encoding="utf-8")
 MAIN_JS = (ROOT / "static" / "js" / "main.js").read_text(encoding="utf-8")
 
-REQUIRED_IDS = ["app-error", "clock", "floor-plan", "env-list", "rules-list", "log-list"]
+REQUIRED_IDS = ["app-error", "clock", "floor-plan", "rules-list", "console", "details"]
 
 # Ways to turn a string into live HTML or code.
 FORBIDDEN_IN_JS = [

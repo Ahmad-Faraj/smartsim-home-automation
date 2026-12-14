@@ -608,25 +608,6 @@ async function fillInspector(hood, deviceId) {
 
 function renderClock(state) {
   byId("clock").textContent = state.time;
-  const night = minutesOf(state.time) >= NIGHT_START || minutesOf(state.time) < NIGHT_END;
-  const part = byId("daypart");
-  part.textContent = night ? "Night" : "Day";
-  part.classList.toggle("is-night", night);
-}
-
-function renderEnvironment(state) {
-  const chips = Object.entries(state.variables).map(([name, value]) => {
-    let shown;
-    if (name === "time") shown = el("span", { text: state.time });
-    else if (typeof value === "boolean") {
-      shown = el("button", {
-        className: value ? "is-true" : "", text: String(value),
-        attrs: { type: "button", "data-variable": name, "data-value": String(!value), title: `Set ${name} = ${!value}` },
-      });
-    } else shown = el("span", { text: show(value) });
-    return el("div", { className: "env-chip" }, el("dt", { text: name }), el("dd", {}, shown));
-  });
-  byId("env-list").replaceChildren(...chips);
 }
 
 let firedRuleIds = new Set();
@@ -640,24 +621,12 @@ function renderRules(state) {
   byId("rules-list").replaceChildren(...items);
 }
 
-function renderLog(state) {
-  // The server sends the oldest entry first; show the newest on top.
-  const items = [...state.log].reverse().map((entry) =>
-    el("li", {},
-      el("span", { className: "log-time", text: entry.time }),
-      el("span", { text: entry.message })));
-  if (items.length === 0) items.push(el("li", { className: "empty", text: "Nothing has happened yet." }));
-  byId("log-list").replaceChildren(...items);
-}
-
 function render(state) {
   latest = state;
   renderClock(state);
   updatePlan(state);
-  renderEnvironment(state);
   renderDetails();
   renderRules(state);
-  renderLog(state);
 }
 
 /* ---------- interpreter console ---------- */
