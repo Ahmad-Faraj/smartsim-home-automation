@@ -5,6 +5,26 @@ The TA said the exam covers **sections 1 to 7** and focuses on three things:
 **reading `dis` output**, **the destructor (`__del__`)**, and
 **"how would you change this code to use a dispatch table"**.
 
+## Your part (Group 11)
+
+Everyone learns the three focus topics: `dis`, `__del__` and dispatch tables (sections 4.1–4.3).
+Then each person owns one part. You should be able to open your files and explain any line,
+run your command, and answer your question.
+
+| Who | Part | Files | Run | Prepare this question |
+|---|---|---|---|---|
+| **Ahmed Essam** | Bytecode (Section 2) | `core/bytecode_demo.py` | `python -m core.bytecode_demo` | "Explain this `dis` output line by line." |
+| **Khaled Ghoneim** | Memory and the destructor (Lab 4) | `core/memory_demo.py`, `__del__` in `core/devices/base_device.py`, `reset()` in `app.py` | `python -m core.memory_demo`, then Reset in the app | "When does `__del__` run, and where does it run in your app?" |
+| **Ahmed Abdallah** | Lexer and dispatch tables (Lab 5, Lab 8) | `core/language/lexer.py` (`SYMBOLS`, `_read_symbol`), `COMPARISONS` in `core/language/interpreter.py` | `python -m pytest tests/test_lexer.py -q` | "Change this if/elif into a dispatch table." |
+| **Mostafa Mohamed** | Closures, decorators, metaprogramming (Labs 5, 7) | `core/registry.py`, `core/scheduler.py`, `core/dynamic_factory.py` | `python -m core.scheduler`, `python -m core.dynamic_factory` | "Why `nonlocal`? Why `@wraps`? What does `type()` with 3 arguments do?" |
+| **Mohamed Haggag** | Devices and the object model (Section 3, Lab 6) | `core/devices/` (all), `core/protocols.py` | `python -m core.devices.smart_plug` | "ABC or Protocol? What is the MRO of `SmartPlug`?" |
+| **Basem Esam** | Parser and AST (Labs 8–9) | `core/language/parser.py`, `core/language/ast_nodes.py`, `core/errors.py`, `docs/grammar.md` | `python -m pytest tests/test_parser.py -q` | "Walk through how `IF a > 1 AND b THEN turn_on(x)` becomes a tree." |
+| **Omar Ali** | Interpreter, house and the live demo (Labs 8–9) | `core/language/interpreter.py`, `validator.py`, `explain.py`, `core/house.py`, `core/simulation_engine.py` | the live demo (section 3) | "How does the visitor pick `visit_Condition`? Why don't you use `eval`?" |
+| **Ahmed Faraj** | Web app and UI | `app.py`, `static/js/main.js`, `static/css/style.css`, `templates/index.html`, `docs/api.md` | `python app.py` | "What happens from a button click to the light turning on?" |
+
+Backup pairs, so a question is never left unanswered: Ahmed Essam with Khaled, Ahmed Abdallah with Basem,
+Mostafa with Mohamed, and Omar with Ahmed Faraj.
+
 ## 1. Set up (once)
 
 ```bash
@@ -48,7 +68,7 @@ Run `python app.py` and keep its terminal visible.
 
 ## 4. Study plan
 
-Everyone learns topics 1–3. Then each person takes two of topics 4–8.
+Everyone learns topics 1–3. Your own part is in the table at the top.
 
 | # | Topic | Open | Run |
 |---|---|---|---|
