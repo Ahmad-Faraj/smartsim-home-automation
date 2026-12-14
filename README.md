@@ -4,6 +4,9 @@ A smart-home simulator for the Dynamic Programming Languages practical.
 You write rules like `IF door_open THEN turn_on(hallway_light)`, and our own
 interpreter (lexer, parser, AST, visitor; no `eval`) runs them on a simulated house.
 
+**Preparing for the exam?** Start with [docs/exam-guide.md](docs/exam-guide.md): setup, checks,
+the live demo script, the study plan and model answers in one place.
+
 ## Run it
 
 ```bash
@@ -62,6 +65,7 @@ python -m pytest
 
 ## More
 
+- [docs/exam-guide.md](docs/exam-guide.md): study, test and demo, all in one place
 - [docs/architecture.md](docs/architecture.md): how the pieces fit
 - [docs/grammar.md](docs/grammar.md): the rule grammar
 - [docs/interpreter.md](docs/interpreter.md): how rules run

@@ -52,7 +52,7 @@ class Device(ABC):
     def __del__(self):
         """Destructor: runs when the last reference to this device is gone."""
         try:
-            print(f"Device {self.device_id} destroyed")
+            print(f"Device {self.device_id} destroyed", flush=True)
         except Exception:  # print may already be gone at interpreter exit
             pass
 
