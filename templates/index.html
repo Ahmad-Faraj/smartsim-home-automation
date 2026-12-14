@@ -4,13 +4,46 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SmartSim</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-  <h1>SmartSim</h1>
-  <p>The backend is running. The user interface comes in the next phase.</p>
-  <ul>
-    <li><a href="/state">/state</a></li>
-    <li><a href="/devices">/devices</a></li>
-  </ul>
+  <div id="app-error" class="error-bar" role="alert" hidden></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>SmartSim</h1>
+      <p>Smart home automation simulator</p>
+    </div>
+    <div class="clock">
+      <span class="clock-label">House time</span>
+      <time id="clock">--:--</time>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="plan-section" aria-labelledby="plan-title">
+      <h2 id="plan-title">Floor plan</h2>
+      <div id="floor-plan" class="floor-plan"></div>
+    </section>
+
+    <aside class="side">
+      <section class="panel" aria-labelledby="env-title">
+        <h2 id="env-title">Environment</h2>
+        <dl id="env-list" class="env-list"></dl>
+      </section>
+
+      <section class="panel" aria-labelledby="rules-title">
+        <h2 id="rules-title">Rules</h2>
+        <ul id="rules-list" class="rules-list"></ul>
+      </section>
+
+      <section class="panel" aria-labelledby="log-title">
+        <h2 id="log-title">Activity log</h2>
+        <ul id="log-list" class="log-list"></ul>
+      </section>
+    </aside>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>
