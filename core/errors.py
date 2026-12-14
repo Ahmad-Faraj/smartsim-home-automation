@@ -34,5 +34,9 @@ class ActionError(SmartSimError):
     """An action failed while running (bad value, unsupported device...)."""
 
 
+class EvaluationError(SmartSimError):
+    """A condition could not be evaluated (e.g. text compared to a number)."""
+
+
 class ValidationError(SmartSimError):
     """A rule is syntactically fine but makes no sense for this house."""
