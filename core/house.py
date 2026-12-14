@@ -16,6 +16,7 @@ Time is the variable "time", stored as minutes since midnight - the same
 unit as TimeLiteral.minutes, so `time == 22:00` is just an int comparison.
 """
 
+import math
 from collections import deque
 from dataclasses import dataclass, replace
 
@@ -29,12 +30,13 @@ from core.errors import (
     UnknownRuleError,
     UnknownTargetError,
     UnknownVariableError,
+    ValidationError,
 )
 from core.language.ast_nodes import Rule
-from core.language.interpreter import Interpreter
+from core.language.interpreter import Interpreter, check_arguments
 from core.language.parser import parse
 from core.language.validator import Validator
-from core.registry import get_device_class, get_device_kind
+from core.registry import get_action, get_device_class, get_device_kind
 
 LOG_LIMIT = 100
 
@@ -204,6 +206,45 @@ class House:
                     rule.last_error = message
                     self.log_event(f"Rule {rule.rule_id} failed: {message}")
         return fired
+
+    # ---------- manual actions ----------
+
+    def run_action(self, device_id: str, action_name: str, *values) -> None:
+        """Run a registered action on ONE device by hand (the UI buttons).
+
+        Uses the same whitelist and checks as a rule's THEN part, so only
+        registered actions can be called, and nothing is changed if a check
+        fails. Raises UnknownTargetError, UnknownActionError, ValidationError
+        (wrong number of values, or the device lacks the action), ValueError
+        (a value that is not a finite number) or ActionError (the device
+        refused the value).
+        """
+        device = self.get_device(device_id)
+        action = get_action(action_name)
+        check_arguments(action_name, action, values)
+
+        required = getattr(action, "requires", None)
+        if required and not hasattr(device, required):
+            raise ValidationError(f"{device_id!r} does not support {action_name}()")
+
+        for value in values:
+            self._check_action_value(value)
+
+        action([device], *values)
+        arguments = ", ".join([device_id, *map(str, values)])
+        self.log_event(f"Manual: {action_name}({arguments})")
+
+    @staticmethod
+    def _check_action_value(value) -> None:
+        error = ValueError("action values must be finite numbers")
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise error
+        try:
+            finite = math.isfinite(value)
+        except OverflowError:  # an int too big for a float
+            raise error from None
+        if not finite:
+            raise error
 
     # ---------- activity log ----------
 

@@ -4,7 +4,14 @@ from core.devices.light import Light
 from core.devices.lock import Lock
 from core.devices.sensor import MotionSensor
 from core.devices.thermostat import Thermostat
-from core.errors import UnknownRuleError, UnknownTargetError, UnknownVariableError
+from core.errors import (
+    ActionError,
+    UnknownActionError,
+    UnknownRuleError,
+    UnknownTargetError,
+    UnknownVariableError,
+    ValidationError,
+)
 from core.house import LOG_LIMIT, House, build_default_house, format_time
 
 
@@ -333,3 +340,70 @@ def test_rule_ids_are_not_reused_after_removal():
     house.remove_rule(first.rule_id)
     second = house.add_rule("IF door_open THEN turn_off(hallway_light)")
     assert second.rule_id == 2
+
+
+# ---------- manual actions ----------
+
+def test_run_action_changes_the_device_and_is_logged():
+    house = build_default_house()
+    house.run_action("hallway_light", "turn_on")
+    assert house.get_device("hallway_light").is_on is True
+    assert house.log[-1]["message"] == "Manual: turn_on(hallway_light)"
+
+
+def test_run_action_passes_the_value():
+    house = build_default_house()
+    house.run_action("hallway_light", "set_brightness", 40)
+    assert house.get_device("hallway_light").brightness == 40
+    assert house.log[-1]["message"] == "Manual: set_brightness(hallway_light, 40)"
+
+
+def test_run_action_unknown_device_raises():
+    with pytest.raises(UnknownTargetError):
+        build_default_house().run_action("ghost", "turn_on")
+
+
+def test_run_action_does_not_accept_a_group_name():
+    with pytest.raises(UnknownTargetError):
+        build_default_house().run_action("all_lights", "turn_on")
+
+
+@pytest.mark.parametrize("name", ["explode", "trigger_motion", "__init__", "to_dict"])
+def test_run_action_only_allows_registered_actions(name):
+    with pytest.raises(UnknownActionError):
+        build_default_house().run_action("hallway_light", name)
+
+
+def test_run_action_checks_the_number_of_values():
+    house = build_default_house()
+    with pytest.raises(ValidationError):
+        house.run_action("hallway_light", "set_brightness")
+    with pytest.raises(ValidationError):
+        house.run_action("hallway_light", "turn_on", 5)
+
+
+def test_run_action_checks_the_device_supports_it():
+    with pytest.raises(ValidationError):
+        build_default_house().run_action("front_door", "set_brightness", 50)
+
+
+@pytest.mark.parametrize("value", ["50", True, None, [1], float("nan"), float("inf"), 10**400])
+def test_run_action_rejects_values_that_are_not_finite_numbers(value):
+    house = build_default_house()
+    with pytest.raises(ValueError):
+        house.run_action("hallway_light", "set_brightness", value)
+    assert house.get_device("hallway_light").brightness == 100
+
+
+def test_run_action_device_refusal_is_an_action_error():
+    house = build_default_house()
+    with pytest.raises(ActionError):
+        house.run_action("hallway_light", "set_brightness", 150)
+    assert house.get_device("hallway_light").brightness == 100
+
+
+def test_failed_manual_action_is_not_logged():
+    house = build_default_house()
+    with pytest.raises(ActionError):
+        house.run_action("hallway_light", "set_brightness", 150)
+    assert len(house.log) == 0
