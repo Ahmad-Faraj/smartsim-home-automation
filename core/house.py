@@ -24,7 +24,12 @@ import core.devices.light  # noqa: F401
 import core.devices.lock  # noqa: F401
 import core.devices.sensor  # noqa: F401
 import core.devices.thermostat  # noqa: F401
-from core.errors import SmartSimError, UnknownTargetError, UnknownVariableError
+from core.errors import (
+    SmartSimError,
+    UnknownRuleError,
+    UnknownTargetError,
+    UnknownVariableError,
+)
 from core.language.ast_nodes import Rule
 from core.language.interpreter import Interpreter
 from core.language.parser import parse
@@ -157,6 +162,18 @@ class House:
         self.rules[rule.rule_id] = rule
         self._next_rule_id += 1
         self.log_event(f"Rule {rule.rule_id} added: {rule.text}")
+        return rule
+
+    def remove_rule(self, rule_id: int) -> StoredRule:
+        """Delete a stored rule and return it. Ids are never reused.
+
+        Raises UnknownRuleError if no rule has this id.
+        """
+        try:
+            rule = self.rules.pop(rule_id)
+        except KeyError:
+            raise UnknownRuleError(f"Unknown rule {rule_id!r}") from None
+        self.log_event(f"Rule {rule_id} removed: {rule.text}")
         return rule
 
     def run_rules(self) -> list:
