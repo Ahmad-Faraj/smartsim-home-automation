@@ -13,6 +13,8 @@ eval(), no third-party parsing library.
 from dataclasses import dataclass
 from enum import Enum, auto
 
+from core.errors import SmartSimError
+
 
 class TokenType(Enum):
     # Keywords
@@ -61,7 +63,7 @@ class Token:
         return f"Token({self.type.name}, {self.value!r})"
 
 
-class LexerError(Exception):
+class LexerError(SmartSimError):
     """Raised when the rule text contains something we cannot tokenize."""
 
     def __init__(self, message: str, position: int):

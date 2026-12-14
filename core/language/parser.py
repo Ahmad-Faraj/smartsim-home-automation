@@ -17,6 +17,7 @@ Operator precedence comes from the grammar itself: AND sits one level
 deeper than OR, so it binds tighter, and comparisons sit deeper still.
 """
 
+from core.errors import SmartSimError
 from core.language.ast_nodes import (
     Action,
     BinOp,
@@ -39,7 +40,7 @@ COMPARISON_OPS = (
 )
 
 
-class ParseError(Exception):
+class ParseError(SmartSimError):
     """Raised when the token stream does not match the rule grammar."""
 
     def __init__(self, message: str, position: int):
