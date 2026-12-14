@@ -645,7 +645,11 @@ function rulesView() {
 
   const rules = latest.rules.map((rule) =>
     el("li", { className: firedRuleIds.has(rule.id) ? "fired" : "" },
-      el("span", { className: "rule-id", text: `#${rule.id}` }), ruleText(rule.text)));
+      el("span", { className: "rule-id", text: `#${rule.id}` }), ruleText(rule.text),
+      el("button", {
+        className: "remove", text: "\u00D7",
+        attrs: { type: "button", "aria-label": `Remove rule ${rule.id}`, title: "Remove", "data-remove-rule": rule.id },
+      })));
 
   return [
     backButton(),
@@ -858,13 +862,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // One click handler for every button that carries a command, a value or a view.
   document.addEventListener("click", (event) => {
-    const target = event.target.closest("[data-command], [data-variable], [data-open], [data-tick]");
+    const target = event.target.closest("[data-command], [data-variable], [data-open], [data-tick], [data-remove-rule]");
     if (!target) return;
     const data = target.dataset;
     if (data.command) runCommand(data.command);
     else if (data.variable) simulate(data.variable, JSON.parse(data.value));
     else if (data.open) open(data.open, data.id);
     else if (data.tick) call("POST", "/tick", { minutes: Number(data.tick) }, `tick(${data.tick})`);
+    else if (data.removeRule) call("DELETE", `/rules/${data.removeRule}`, undefined, `remove rule #${data.removeRule}`);
   });
 
   // The plan: a device marker (or the door) opens that device, a floor opens the room.

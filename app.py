@@ -79,6 +79,11 @@ def create_app(house=None) -> Flask:
             "explain": explain,
         }), 201
 
+    @app.delete("/rules/<int:rule_id>")
+    def remove_rule(rule_id):
+        state["house"].remove_rule(rule_id)
+        return response()
+
     @app.post("/run")
     def run():
         """Run one action now, e.g. {"command": "turn_on(hallway_light)"}."""

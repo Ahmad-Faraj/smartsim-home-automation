@@ -50,6 +50,9 @@ The rule is parsed and validated first; if it is invalid nothing is stored.
 It runs on the next `/simulate` or `/tick`.
 `explain`: `{ "kind": "rule", "source", "tokens", "tree" }`.
 
+### `DELETE /rules/<id>`
+Removes a rule. Returns `{ "state": {...} }`; **400** if there is no such rule.
+
 ### `POST /run`
 Runs one action right now, through the same Lexer -> Parser -> Validator ->
 Interpreter path as a rule (every button on the page uses this).

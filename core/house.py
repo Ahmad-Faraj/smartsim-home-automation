@@ -162,6 +162,12 @@ class House:
         self.log_event(f"Rule {rule.rule_id} added: {rule.text}")
         return rule
 
+    def remove_rule(self, rule_id: int) -> None:
+        if rule_id not in self.rules:
+            raise ValueError(f"There is no rule #{rule_id}")
+        rule = self.rules.pop(rule_id)
+        self.log_event(f"Rule {rule_id} removed: {rule.text}")
+
     def run_rules(self) -> list:
         """Evaluate every rule once, in the order they were added.
 

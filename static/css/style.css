@@ -280,6 +280,12 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
 .rules-list code > div + div { padding-left: 0; }
 .rules-list b { font-weight: 700; }
 .rules-list li.fired { background: var(--accent-soft); }
+.rules-list code { flex: 1; }
+.rules-list .remove {
+  align-self: center; width: 28px; height: 28px; padding: 0; flex: none;
+  border-color: transparent; color: var(--muted); font-size: 18px; line-height: 1;
+}
+.rules-list .remove:hover { border-color: var(--line-strong); color: var(--ink); }
 .rule-id { font: 600 12px var(--mono); color: var(--muted); }
 .empty { color: var(--muted); }
 

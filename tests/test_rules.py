@@ -124,3 +124,26 @@ def test_failing_action_is_logged_once_and_others_still_run(house):
     house.run_rules()
     assert len(failures(house)) == 1
     assert house.get_device("AC_livingroom").is_on is True
+
+
+# ---------- removing rules ----------
+
+def test_remove_rule(house):
+    rule = house.add_rule("IF door_open THEN turn_on(hallway_light)")
+    house.remove_rule(rule.rule_id)
+    assert house.rules == {}
+    house.set_variable("door_open", True)
+    assert house.run_rules() == []
+
+
+def test_remove_unknown_rule(house):
+    with pytest.raises(ValueError):
+        house.remove_rule(99)
+
+
+def test_delete_rule_endpoint():
+    from app import create_app
+    client = create_app().test_client()
+    client.post("/add_rule", json={"rule": "IF door_open THEN turn_on(hallway_light)"})
+    assert client.delete("/rules/1").get_json()["state"]["rules"] == []
+    assert client.delete("/rules/1").status_code == 400
