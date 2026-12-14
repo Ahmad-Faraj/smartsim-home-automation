@@ -4,7 +4,7 @@ from core.devices.light import Light
 from core.devices.lock import Lock
 from core.devices.sensor import MotionSensor
 from core.devices.thermostat import Thermostat
-from core.errors import UnknownTargetError, UnknownVariableError
+from core.errors import UnknownRuleError, UnknownTargetError, UnknownVariableError
 from core.house import LOG_LIMIT, House, build_default_house, format_time
 
 
@@ -292,3 +292,44 @@ def test_default_houses_do_not_share_state():
     first.set_variable("temperature_livingroom", 35.0)
     assert second.get_device("hallway_light").is_on is False
     assert second.get_device("AC_livingroom").current_temp == 22.0
+
+
+# ---------- removing rules ----------
+
+def test_remove_rule_deletes_it_and_returns_it():
+    house = build_default_house()
+    rule = house.add_rule("IF door_open THEN turn_on(hallway_light)")
+    removed = house.remove_rule(rule.rule_id)
+    assert removed is rule
+    assert house.rules == {}
+
+
+def test_removed_rule_no_longer_fires():
+    house = build_default_house()
+    rule = house.add_rule("IF door_open THEN turn_on(hallway_light)")
+    house.remove_rule(rule.rule_id)
+    house.set_variable("door_open", True)
+    assert house.run_rules() == []
+    assert house.get_device("hallway_light").is_on is False
+
+
+def test_remove_rule_is_logged():
+    house = build_default_house()
+    rule = house.add_rule("IF door_open THEN turn_on(hallway_light)")
+    house.remove_rule(rule.rule_id)
+    assert house.log[-1]["message"] == (
+        "Rule 1 removed: IF door_open THEN turn_on(hallway_light)"
+    )
+
+
+def test_remove_unknown_rule_raises():
+    with pytest.raises(UnknownRuleError):
+        build_default_house().remove_rule(99)
+
+
+def test_rule_ids_are_not_reused_after_removal():
+    house = build_default_house()
+    first = house.add_rule("IF door_open THEN turn_on(hallway_light)")
+    house.remove_rule(first.rule_id)
+    second = house.add_rule("IF door_open THEN turn_off(hallway_light)")
+    assert second.rule_id == 2
