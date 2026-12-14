@@ -337,9 +337,9 @@ function buildPlan() {
 
   const defs = svg("defs", {},
     svg("radialGradient", { id: "glow" },
-      svg("stop", { offset: "0", "stop-color": "#f5a300", "stop-opacity": "0.9" }),
-      svg("stop", { offset: "0.45", "stop-color": "#f5a300", "stop-opacity": "0.35" }),
-      svg("stop", { offset: "1", "stop-color": "#f5a300", "stop-opacity": "0" })));
+      svg("stop", { offset: "0", "stop-color": "#e89b00", "stop-opacity": "0.9" }),
+      svg("stop", { offset: "0.45", "stop-color": "#e89b00", "stop-opacity": "0.35" }),
+      svg("stop", { offset: "1", "stop-color": "#e89b00", "stop-opacity": "0" })));
   root.append(defs);
 
   for (const room of ROOMS) {
@@ -763,7 +763,7 @@ function checksView(checks, fired) {
   const firedIds = new Set(fired.map((f) => f.rule_id));
   return el("ul", { className: "checks" }, ...checks.map((check) => {
     let badge;
-    if (check.error) badge = el("span", { className: "badge", text: "error", attrs: { title: check.error } });
+    if (check.error) badge = el("span", { className: "badge error", text: "error", attrs: { title: check.error } });
     else badge = el("span", { className: check.value ? "badge true" : "badge", text: String(check.value) });
     const note = firedIds.has(check.id) ? el("span", { className: "badge fired", text: "fired" }) : null;
     return el("li", {},

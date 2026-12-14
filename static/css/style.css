@@ -10,8 +10,9 @@
   --line-strong: #c7c7c7;
   --paper: #ffffff;
   --wash: #f4f4f4;
-  --accent: #f5a300;          /* lights, "on", selection, rules that fired */
-  --accent-soft: #fff3d6;
+  --accent: #e89b00;          /* the only accent: lights, "on", rules that fired */
+  --accent-soft: #fdf0d5;
+  --danger: #c62828;          /* errors only */
   --night: #12141a;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -78,7 +79,7 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
   fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
 }
 
-.error-bar { background: var(--ink); color: #fff; padding: 8px 20px; }
+.error-bar { background: var(--danger); color: #fff; padding: 8px 20px; }
 
 .topbar {
   flex: none;
@@ -293,7 +294,9 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
 .entry[open] > summary { border-bottom: 1px solid var(--line); }
 .entry .kind { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 6px; background: var(--wash); }
 .entry[data-kind="command"] .kind { background: var(--ink); color: #fff; }
-.entry[data-kind="error"] .kind { background: var(--accent); }
+.entry[data-kind="error"] { border-color: var(--danger); }
+.entry[data-kind="error"] .kind { background: var(--danger); color: #fff; }
+.badge.error { border-color: var(--danger); color: var(--danger); }
 .entry .src { font: 12.5px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry .at { font: 12px var(--mono); color: var(--muted); }
 .entry-body { padding: 8px 10px 10px; }
