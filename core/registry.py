@@ -39,17 +39,21 @@ def register_device(kind: str):
     return decorator
 
 
-def register_action(name: str):
+def register_action(name: str, requires: str = None):
     """Decorator factory: register a function as the rule action `name`.
 
     Action signature: action(devices, *values)
       devices - list of target devices (already resolved by the House)
       values  - the remaining arguments of the call, already evaluated
+
+    `requires` names the method every target device must have. The Validator
+    checks it when a rule is added.
     """
 
     def decorator(func):
         if name in _actions:
             raise ValueError(f"Action {name!r} is already registered")
+        func.requires = requires
         _actions[name] = func
         return func
 
@@ -114,21 +118,21 @@ def _call_on_each(devices, method_name: str, *args) -> None:
             raise ActionError(f"{name}: {exc}") from exc
 
 
-@register_action("turn_on")
+@register_action("turn_on", requires="turn_on")
 def turn_on(devices):
     _call_on_each(devices, "turn_on")
 
 
-@register_action("turn_off")
+@register_action("turn_off", requires="turn_off")
 def turn_off(devices):
     _call_on_each(devices, "turn_off")
 
 
-@register_action("set_brightness")
+@register_action("set_brightness", requires="set_brightness")
 def set_brightness(devices, value):
     _call_on_each(devices, "set_brightness", int(value))
 
 
-@register_action("set_target_temp")
+@register_action("set_target_temp", requires="set_target_temp")
 def set_target_temp(devices, value):
     _call_on_each(devices, "set_target_temp", float(value))

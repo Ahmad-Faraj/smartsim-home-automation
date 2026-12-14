@@ -17,13 +17,18 @@ unit as TimeLiteral.minutes, so `time == 22:00` is just an int comparison.
 """
 
 from collections import deque
+from dataclasses import dataclass, replace
 
 # Importing the device modules runs their @register_device decorators.
 import core.devices.light  # noqa: F401
 import core.devices.lock  # noqa: F401
 import core.devices.sensor  # noqa: F401
 import core.devices.thermostat  # noqa: F401
-from core.errors import UnknownTargetError, UnknownVariableError
+from core.errors import SmartSimError, UnknownTargetError, UnknownVariableError
+from core.language.ast_nodes import Rule
+from core.language.interpreter import Interpreter
+from core.language.parser import parse
+from core.language.validator import Validator
 from core.registry import get_device_class, get_device_kind
 
 LOG_LIMIT = 100
@@ -34,12 +39,27 @@ def format_time(minutes: int) -> str:
     return f"{minutes // 60:02d}:{minutes % 60:02d}"
 
 
+@dataclass
+class StoredRule:
+    """A rule accepted by the house, plus what we remember about it."""
+    rule_id: int
+    text: str
+    tree: Rule
+    was_true: bool = False    # condition value at the previous evaluation
+    last_error: str = None    # so the same error is not logged every tick
+
+    def to_dict(self) -> dict:
+        return {"id": self.rule_id, "text": self.text}
+
+
 class House:
     def __init__(self):
         self.devices: dict = {}          # device_id -> Device
         self._kinds: dict = {}           # device_id -> registered kind
         self._variables: dict = {}       # name -> value
         self._bindings: dict = {}        # name -> [callback, ...]
+        self.rules: dict = {}            # rule_id -> StoredRule
+        self._next_rule_id = 1
         self.log = deque(maxlen=LOG_LIMIT)
         self.declare_variable("time", 0)
 
@@ -124,6 +144,50 @@ class House:
     def time_text(self) -> str:
         return format_time(self.get_variable("time"))
 
+    # ---------- rules ----------
+
+    def add_rule(self, text: str) -> StoredRule:
+        """Parse, validate and store a rule. It first runs on run_rules().
+
+        Raises a SmartSimError subclass, and stores nothing, if it is invalid.
+        """
+        tree = parse(text)
+        Validator(self).validate(tree)
+        rule = StoredRule(self._next_rule_id, text.strip(), tree)
+        self.rules[rule.rule_id] = rule
+        self._next_rule_id += 1
+        self.log_event(f"Rule {rule.rule_id} added: {rule.text}")
+        return rule
+
+    def run_rules(self) -> list:
+        """Evaluate every rule once, in the order they were added.
+
+        Edge-triggered: an action runs only when its condition changes from
+        false to true. A failing rule is logged and never stops the others.
+        Returns the ExecutionResults of the rules that fired.
+        """
+        interpreter = Interpreter(self)
+        fired = []
+        for rule in self.rules.values():
+            try:
+                is_true = interpreter.evaluate(rule.tree.condition)
+                became_true = is_true and not rule.was_true
+                rule.was_true = is_true  # set first: a failed action is not retried
+                if became_true:
+                    result = interpreter.execute(rule.tree.action)
+                    fired.append(replace(result, rule_id=rule.rule_id))
+                    self.log_event(
+                        f"Rule {rule.rule_id} fired: {result.action} -> "
+                        f"{', '.join(result.targets)}"
+                    )
+                rule.last_error = None
+            except SmartSimError as exc:
+                message = str(exc)
+                if message != rule.last_error:
+                    rule.last_error = message
+                    self.log_event(f"Rule {rule.rule_id} failed: {message}")
+        return fired
+
     # ---------- activity log ----------
 
     def log_event(self, message: str) -> None:
@@ -137,6 +201,7 @@ class House:
             "devices": [device.to_dict() for device in self.devices.values()],
             "groups": self.groups(),
             "variables": self.variables,
+            "rules": [rule.to_dict() for rule in self.rules.values()],
             "log": list(self.log),
         }
 

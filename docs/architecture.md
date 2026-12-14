@@ -34,7 +34,7 @@ GET /state → returns JSON → JavaScript updates the DOM colors
 
 - `base_device.py` defines an abstract `Device` class with `turn_on()`,
   `turn_off()`, `get_state()`.
-- Subclasses (`Light`, `Thermostat`, `Lock`, `Sensor`) override these
+- Subclasses (`Light`, `Thermostat`, `Lock`, `MotionSensor`) override these
   methods — classic polymorphism / dynamic dispatch.
 - The interpreter never checks `isinstance()` — it just calls
   `device.turn_on()` and lets Python resolve the right method (duck typing).
@@ -53,7 +53,7 @@ GET /state → returns JSON → JavaScript updates the DOM colors
 ### `core/registry.py` — First-Class Functions & Decorators (Lab 5)
 
 - Devices and actions register themselves via decorators:
-  `@register_device("Light")`, `@register_action("turn_on")`.
+  `@register_device("light")`, `@register_action("turn_on")`.
 - This builds a dispatch table at import time instead of long
   `if/elif` chains.
 
