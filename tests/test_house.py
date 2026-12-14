@@ -222,7 +222,7 @@ def test_log_keeps_only_the_latest_entries(house):
 # ---------- snapshot ----------
 
 def test_snapshot_has_the_expected_keys(house):
-    assert set(house.snapshot()) == {"time", "devices", "groups", "variables", "log"}
+    assert set(house.snapshot()) == {"time", "devices", "groups", "variables", "rules", "log"}
 
 
 def test_snapshot_describes_devices_and_state(house):
