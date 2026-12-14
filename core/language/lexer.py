@@ -37,6 +37,7 @@ class TokenType(Enum):
     # Punctuation
     LPAREN = auto()
     RPAREN = auto()
+    COMMA = auto()
 
     EOF = auto()
 
@@ -147,6 +148,9 @@ class Lexer:
             elif char == ")":
                 self._advance()
                 tokens.append(Token(TokenType.RPAREN, ")", start))
+            elif char == ",":
+                self._advance()
+                tokens.append(Token(TokenType.COMMA, ",", start))
             elif char == ">":
                 self._advance()
                 if self._peek() == "=":
