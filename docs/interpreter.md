@@ -7,6 +7,16 @@ text -> Lexer -> Parser -> AST -> Validator  (once, when the rule is added)
                                -> Interpreter (on every run_rules() call)
 ```
 
+A single command such as `turn_on(hallway_light)` (`POST /run`, every button
+in the UI) takes the same path through `parse_command()` and
+`House.run_command()`, and runs right away.
+
+## Tracing
+
+`TracingInterpreter(Interpreter)` overrides `visit()`: it writes down the
+method name, the node as text (`to_source()`), the depth and the result,
+then calls `super().visit(node)`. The UI's Interpreter panel draws that list.
+
 ## Visitor pattern
 
 `NodeVisitor.visit(node)` calls `visit_<ClassName>` using `getattr`. Both
