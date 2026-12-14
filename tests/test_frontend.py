@@ -82,7 +82,7 @@ def test_every_element_main_js_looks_up_is_in_the_page():
 
 
 def test_every_api_call_in_main_js_is_a_real_route():
-    calls = re.findall(r'api\(\s*"(GET|POST|DELETE)"\s*,\s*[`"\']([^`"\']+)', MAIN_JS)
+    calls = re.findall(r'(?:api|call)\(\s*"(GET|POST|DELETE)"\s*,\s*[`"\']([^`"\']+)', MAIN_JS)
     assert calls, "main.js should call the API"
     adapter = create_app().url_map.bind("localhost")
     for method, path in calls:

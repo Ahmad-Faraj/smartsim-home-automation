@@ -31,7 +31,7 @@ from core.errors import (
 )
 from core.language.ast_nodes import Rule
 from core.language.interpreter import Interpreter
-from core.language.parser import parse
+from core.language.parser import parse, parse_command
 from core.language.validator import Validator
 from core.registry import get_device_class, get_device_kind
 
@@ -186,6 +186,18 @@ class House:
             except SmartSimError as exc:
                 self.log_event(f"Rule {rule.rule_id} failed: {exc}")
         return fired
+
+    def run_command(self, text: str, interpreter=None):
+        """Run one action right now, e.g. turn_on(hallway_light).
+
+        This is what the UI's buttons send: the same Lexer -> Parser ->
+        Validator -> Interpreter path as a rule, just without the IF part.
+        """
+        action = parse_command(text)
+        Validator(self).visit(action)
+        result = (interpreter or Interpreter(self)).execute(action)
+        self.log_event(f"Ran {text.strip()} -> {', '.join(result.targets)}")
+        return result
 
     # ---------- activity log ----------
 

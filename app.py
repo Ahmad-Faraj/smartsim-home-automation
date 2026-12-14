@@ -12,6 +12,9 @@ from flask import Flask, jsonify, render_template, request
 from core.devices.inspector import inspect_device
 from core.errors import SmartSimError
 from core.house import build_default_house
+from core.language.explain import check_rules, explain_tree
+from core.language.interpreter import TracingInterpreter
+from core.language.parser import parse_command
 from core.simulation_engine import SimulationEngine
 
 
@@ -21,15 +24,23 @@ def create_app(house=None) -> Flask:
     house = house or build_default_house()
     state = {"house": house, "engine": SimulationEngine(house)}
 
-    def response(fired=None):
-        """The new house state, plus the rules that fired (if any)."""
+    def response(fired=None, explain=None):
+        """The new house state, the rules that fired, and what ran (for the console)."""
         body = {"state": state["house"].snapshot()}
         if fired is not None:
             body["fired"] = [
                 {"rule_id": r.rule_id, "action": r.action, "targets": list(r.targets)}
                 for r in fired
             ]
+        if explain is not None:
+            body["explain"] = explain
         return jsonify(body)
+
+    def text_field(name: str) -> str:
+        text = body().get(name)
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError(f'"{name}" must be a non-empty string')
+        return text
 
     def body() -> dict:
         """The JSON request body, or {} if there is none."""
@@ -59,32 +70,73 @@ def create_app(house=None) -> Flask:
 
     @app.post("/add_rule")
     def add_rule():
-        data = body()
-        text = data.get("rule")
-        if not isinstance(text, str) or not text.strip():
-            raise ValueError('"rule" must be a non-empty string')
+        text = text_field("rule")
         rule = state["house"].add_rule(text)
-        return jsonify({"rule": rule.to_dict(), "state": state["house"].snapshot()}), 201
+        explain = {"kind": "rule", "id": rule.rule_id, **explain_tree(text, rule.tree)}
+        return jsonify({
+            "rule": rule.to_dict(),
+            "state": state["house"].snapshot(),
+            "explain": explain,
+        }), 201
+
+    @app.post("/run")
+    def run():
+        """Run one action now, e.g. {"command": "turn_on(hallway_light)"}."""
+        text = text_field("command")
+        interpreter = TracingInterpreter(state["house"])
+        result = state["house"].run_command(text, interpreter)
+        explain = {
+            "kind": "command",
+            **explain_tree(text, parse_command(text)),
+            "trace": interpreter.trace,
+            "targets": list(result.targets),
+        }
+        return response(explain=explain)
 
     @app.post("/simulate")
     def simulate():
         data = body()
         if "variable" not in data or "value" not in data:
             raise ValueError('"variable" and "value" are required')
-        return response(state["engine"].simulate(data["variable"], data["value"]))
+        house, name = state["house"], data["variable"]
+
+        def read():  # time is stored as minutes; show it as HH:MM
+            return house.time_text if name == "time" else house.get_variable(name)
+
+        before = read()
+        fired = state["engine"].simulate(name, data["value"])
+        explain = {
+            "kind": "simulate",
+            "variable": name,
+            "before": before,
+            "after": read(),
+            "checks": check_rules(house),
+        }
+        return response(fired, explain)
 
     @app.post("/tick")
     def tick():
         data = body()
-        return response(state["engine"].tick(data.get("minutes", 1)))
+        house = state["house"]
+        start = house.time_text
+        fired = state["engine"].tick(data.get("minutes", 1))
+        explain = {
+            "kind": "tick",
+            "minutes": data.get("minutes", 1),
+            "before": start,
+            "after": house.time_text,
+            "checks": check_rules(house),
+        }
+        return response(fired, explain)
 
     @app.post("/reset")
     def reset():
         # The old house loses its last reference here, so every old
         # device's __del__ runs (Lab 4).
+        old_ids = list(state["house"].devices)  # names only, no references kept
         state["house"] = build_default_house()
         state["engine"] = SimulationEngine(state["house"])
-        return response()
+        return response(explain={"kind": "reset", "destroyed": old_ids})
 
     return app
 

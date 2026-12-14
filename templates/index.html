@@ -11,60 +11,81 @@
 
   <header class="topbar">
     <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
       <h1>SmartSim</h1>
-      <p>Smart home automation simulator</p>
     </div>
-    <div class="clock">
-      <span class="clock-label">House time</span>
+
+    <div class="time-controls" aria-label="House clock">
       <time id="clock">--:--</time>
+      <span id="daypart" class="daypart">Day</span>
+      <div class="segmented" role="group" aria-label="Advance the clock">
+        <button type="button" data-tick="1">+1 min</button>
+        <button type="button" data-tick="30">+30 min</button>
+        <button type="button" data-tick="60">+1 h</button>
+      </div>
+      <form id="time-form" class="time-form">
+        <input id="time-input" type="text" required inputmode="numeric" placeholder="22:00"
+               pattern="([01][0-9]|2[0-3]):[0-5][0-9]" autocomplete="off" aria-label="Set the house time (HH:MM)">
+        <button type="submit">Set</button>
+      </form>
     </div>
+
+    <button id="reset" type="button">Reset house</button>
   </header>
 
   <main class="layout">
-    <section class="plan-section" aria-labelledby="plan-title">
-      <h2 id="plan-title">Floor plan</h2>
-      <div id="floor-plan" class="floor-plan"></div>
-    </section>
-
-    <aside class="side">
-      <section class="panel" aria-labelledby="controls-title">
-        <h2 id="controls-title">Controls</h2>
-        <form id="rule-form" class="row">
-          <input id="rule-input" type="text" autocomplete="off" required
-                 placeholder="IF door_open THEN turn_on(hallway_light)" aria-label="New rule">
-          <button type="submit">Add rule</button>
-        </form>
-        <form id="sim-form" class="row">
-          <select id="sim-variable" aria-label="Variable"></select>
-          <input id="sim-value" type="text" autocomplete="off" required
-                 placeholder="31, true or 22:00" aria-label="Value">
-          <button type="submit">Set</button>
-        </form>
-        <div class="row">
-          <button id="tick-1" type="button">+1 min</button>
-          <button id="tick-30" type="button">+30 min</button>
-          <button id="reset" type="button">Reset</button>
-        </div>
-      </section>
-
-      <section class="panel" aria-labelledby="inspector-title">
-        <h2 id="inspector-title">Inspector</h2>
-        <dl id="inspector" class="env-list"><dd class="empty">Click a device to inspect it.</dd></dl>
-      </section>
-
-      <section class="panel" aria-labelledby="env-title">
-        <h2 id="env-title">Environment</h2>
-        <dl id="env-list" class="env-list"></dl>
-      </section>
-
-      <section class="panel" aria-labelledby="rules-title">
+    <aside class="column left">
+      <section class="panel rules-panel" aria-labelledby="rules-title">
         <h2 id="rules-title">Rules</h2>
+        <form id="rule-form" class="rule-form">
+          <input id="rule-input" type="text" autocomplete="off" spellcheck="false" required
+                 placeholder="IF door_open THEN turn_on(hallway_light)" aria-label="New rule">
+          <button type="submit" class="primary">Add rule</button>
+        </form>
+        <div class="examples" aria-label="Example rules">
+          <button type="button" data-rule="IF door_open THEN turn_on(hallway_light)">door opens</button>
+          <button type="button" data-rule="IF temperature_livingroom > 26 THEN turn_on(AC_livingroom)">too warm</button>
+          <button type="button" data-rule="IF time == 22:00 THEN turn_off(all_lights)">at 22:00</button>
+          <button type="button" data-rule="IF motion_detected AND time >= 19:00 THEN set_brightness(hallway_light, 40)">motion at night</button>
+        </div>
         <ul id="rules-list" class="rules-list"></ul>
       </section>
 
-      <section class="panel" aria-labelledby="log-title">
-        <h2 id="log-title">Activity log</h2>
+      <section class="panel log-panel" aria-labelledby="log-title">
+        <h2 id="log-title">Activity</h2>
         <ul id="log-list" class="log-list"></ul>
+      </section>
+    </aside>
+
+    <section class="column center" aria-labelledby="plan-title">
+      <div class="panel-head">
+        <h2 id="plan-title">Home</h2>
+        <div class="scenes" role="group" aria-label="Whole-house commands">
+          <button type="button" data-command="turn_on(all_lights)">All lights on</button>
+          <button type="button" data-command="turn_off(all_lights)">All lights off</button>
+        </div>
+      </div>
+      <div id="floor-plan" class="floor-plan"></div>
+      <dl id="env-list" class="env-strip" aria-label="Environment variables"></dl>
+    </section>
+
+    <aside class="column right">
+      <section class="panel details-panel" aria-live="polite">
+        <div id="details"></div>
+      </section>
+
+      <section class="panel console-panel" aria-labelledby="console-title">
+        <div class="panel-head">
+          <h2 id="console-title">Interpreter</h2>
+          <button id="console-clear" type="button" class="link">Clear</button>
+        </div>
+        <form id="command-form" class="command-form">
+          <span class="prompt" aria-hidden="true">&gt;</span>
+          <input id="command-input" type="text" autocomplete="off" spellcheck="false" required
+                 placeholder="turn_on(all_lights)" aria-label="Command to run">
+          <button type="submit" class="primary">Run</button>
+        </form>
+        <ol id="console" class="console"></ol>
       </section>
     </aside>
   </main>
