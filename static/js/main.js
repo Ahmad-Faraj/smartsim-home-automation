@@ -606,38 +606,55 @@ function roomView(roomId) {
 }
 
 const EXAMPLE_RULES = [
-  "IF door_open THEN turn_on(hallway_light)",
-  "IF temperature_livingroom > 26 THEN turn_on(AC_livingroom)",
-  "IF time == 22:00 THEN turn_off(all_lights)",
+  ["Door opens", "IF door_open THEN turn_on(hallway_light)"],
+  ["Too warm", "IF temperature_livingroom > 26 THEN turn_on(AC_livingroom)"],
+  ["Lights out at 22:00", "IF time == 22:00 THEN turn_off(all_lights)"],
 ];
 
+/* "IF a > 1 THEN b(c)" -> two lines, keywords in bold */
+function ruleText(text) {
+  const match = /^\s*IF\s+(.*?)\s+THEN\s+(.*)$/i.exec(text);
+  if (!match) return el("code", { text });
+  return el("code", {},
+    el("div", {}, el("b", { text: "IF " }), match[1]),
+    el("div", {}, el("b", { text: "THEN " }), match[2]));
+}
+
 function rulesView() {
-  const input = el("input", {
-    attrs: { type: "text", autocomplete: "off", spellcheck: "false", required: "", placeholder: "IF ... THEN ...", "aria-label": "New rule" },
+  const input = el("textarea", {
+    attrs: { rows: "3", autocomplete: "off", spellcheck: "false", required: "", placeholder: "IF door_open THEN turn_on(hallway_light)", "aria-label": "New rule" },
   });
   const form = el("form", { className: "rule-form" }, input,
-    el("button", { className: "primary", attrs: { type: "submit", "aria-label": "Add rule" } }, icon("plus")));
+    el("button", { className: "primary", attrs: { type: "submit" } }, icon("plus"), el("span", { text: "Add rule" })));
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    call("POST", "/add_rule", { rule: input.value }, input.value);
+    call("POST", "/add_rule", { rule: input.value.trim() }, input.value);
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
   });
 
-  const examples = el("div", { className: "examples" }, ...EXAMPLE_RULES.map((text) => {
-    const button = el("button", { text, attrs: { type: "button" } });
+  const examples = el("div", { className: "examples" }, ...EXAMPLE_RULES.map(([name, text]) => {
+    const button = el("button", { text: name, attrs: { type: "button", title: text } });
     button.addEventListener("click", () => { input.value = text; input.focus(); });
     return button;
   }));
 
   const rules = latest.rules.map((rule) =>
     el("li", { className: firedRuleIds.has(rule.id) ? "fired" : "" },
-      el("span", { className: "rule-id", text: `#${rule.id}` }), el("code", { text: rule.text })));
+      el("span", { className: "rule-id", text: `#${rule.id}` }), ruleText(rule.text)));
 
   return [
     backButton(),
     heading("rules", "Rules"),
     form,
-    rules.length ? el("ul", { className: "rules-list" }, ...rules) : examples,
-    rules.length ? examples : null,
+    el("div", { className: "section" },
+      el("h4", { text: rules.length ? `Saved (${rules.length})` : "Saved" }),
+      rules.length ? el("ul", { className: "rules-list" }, ...rules) : el("p", { className: "empty", text: "None yet" })),
+    el("div", { className: "section" }, el("h4", { text: "Examples" }), examples),
   ];
 }
 
@@ -819,11 +836,8 @@ function addEntry(explain, fired, time) {
       el("span", { className: "src", text: shown.source, attrs: { title: shown.source } }),
       el("span", { className: "at", text: time })),
     el("div", { className: "entry-body" }, ...shown.body.filter(Boolean)));
-  entry.open = true;
-
   const list = byId("console");
   list.querySelector(".empty")?.remove();
-  for (const old of list.querySelectorAll(".entry")) old.open = false;
   list.prepend(el("li", {}, entry));
   while (list.children.length > 30) list.lastElementChild.remove();
 
