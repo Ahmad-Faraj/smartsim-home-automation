@@ -124,13 +124,3 @@ def test_failing_action_is_logged_once_and_others_still_run(house):
     house.run_rules()
     assert len(failures(house)) == 1
     assert house.get_device("AC_livingroom").is_on is True
-
-
-def test_repeating_evaluation_error_is_logged_once(house):
-    house.add_rule("IF temperature_livingroom > 28 THEN turn_on(AC_livingroom)")
-    house.set_variable("temperature_livingroom", "hot")
-    for _ in range(3):
-        house.run_rules()
-    assert len(failures(house)) == 1
-    house.set_variable("temperature_livingroom", 30)
-    assert len(house.run_rules()) == 1

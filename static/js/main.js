@@ -1,6 +1,6 @@
 "use strict";
 
-/* SmartSim front end (stage 1: read-only view of the house).
+/* SmartSim front end: shows the house and sends rules, values and clock ticks.
    Plain JavaScript, no frameworks. All text from the server is put on the page
    with textContent, never parsed as HTML, because rules and log lines are
    written by the user. */
@@ -126,7 +126,7 @@ function deviceCard(device) {
 
   const card = el(
     "article",
-    { className: "device", attrs: { "data-device-id": device.id, "data-tone": view.tone } },
+    { className: "device", attrs: { "data-device-id": device.id, "data-tone": view.tone, tabindex: "0" } },
     el("h4", { text: device.name }),
     el("p", { className: "device-state", text: view.state }),
   );
@@ -197,12 +197,66 @@ function renderLog(state) {
   byId("log-list").replaceChildren(...items);
 }
 
+function renderVariableChoices(state) {
+  const select = byId("sim-variable");
+  const chosen = select.value;
+  select.replaceChildren(...Object.keys(state.variables).map((name) =>
+    el("option", { text: name, attrs: { value: name } })));
+  if (chosen) select.value = chosen;
+}
+
 function render(state) {
+  latestState = state;
+  renderVariableChoices(state);
   renderClock(state);
   renderFloorPlan(state);
   renderEnvironment(state);
   renderRules(state);
   renderLog(state);
+}
+
+/* ---------- actions ---------- */
+
+let latestState = null;
+
+/* Text from the value box -> the JSON type /simulate expects. */
+function parseValue(name, text) {
+  const current = latestState ? latestState.variables[name] : undefined;
+  if (name === "time") return text.trim();
+  if (typeof current === "boolean") return ["true", "yes", "on", "1"].includes(text.trim().toLowerCase());
+  return Number(text);
+}
+
+/* Runs one API call, redraws the page with the state it returns. */
+async function send(method, path, body) {
+  try {
+    const data = await api(method, path, body);
+    render(data.state);
+    clearError();
+    return true;
+  } catch (error) {
+    showError(error.message);
+    return false;
+  }
+}
+
+async function inspect(deviceId) {
+  try {
+    const { devices } = await api("GET", "/devices");
+    const device = devices.find((d) => d.id === deviceId);
+    if (!device) return;
+    const info = device.inspect;
+    const rows = [
+      ["type", info.type],
+      ["id()", String(info.id)],
+      ["MRO", info.mro.join(" \u2192 ")],
+      ["attributes", info.public_attributes.join(", ")],
+    ].map(([name, value]) => el("div", { className: "env-row" },
+      el("dt", {}, el("code", { text: name })), el("dd", { text: value })));
+    byId("inspector").replaceChildren(el("dd", { text: device.name }), ...rows);
+  } catch (error) {
+    showError(error.message);
+  }
 }
 
 /* ---------- start ---------- */
@@ -216,4 +270,34 @@ async function load() {
   }
 }
 
-document.addEventListener("DOMContentLoaded", load);
+document.addEventListener("DOMContentLoaded", () => {
+  byId("rule-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const input = byId("rule-input");
+    if (await send("POST", "/add_rule", { rule: input.value })) input.value = "";
+  });
+
+  byId("sim-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const variable = byId("sim-variable").value;
+    await send("POST", "/simulate", { variable, value: parseValue(variable, byId("sim-value").value) });
+  });
+
+  byId("tick-1").addEventListener("click", () => send("POST", "/tick", { minutes: 1 }));
+  byId("tick-30").addEventListener("click", () => send("POST", "/tick", { minutes: 30 }));
+  byId("reset").addEventListener("click", () => send("POST", "/reset"));
+
+  byId("floor-plan").addEventListener("click", (event) => {
+    const card = event.target.closest(".device");
+    if (card) inspect(card.dataset.deviceId);
+  });
+  byId("floor-plan").addEventListener("keydown", (event) => {
+    const card = event.target.closest(".device");
+    if (card && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      inspect(card.dataset.deviceId);
+    }
+  });
+
+  load();
+});

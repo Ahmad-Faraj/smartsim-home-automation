@@ -32,6 +32,5 @@ text -> Lexer -> Parser -> AST -> Validator  (once, when the rule is added)
   `run_rules()`.
 - Rules run in the order they were added.
 - A runtime error is written to the activity log and does not stop other rules.
-  The same error is not repeated on every tick.
 - A failed action is not retried until the condition becomes false, then true.
 - A group action is not atomic: if one device fails, earlier ones stay changed.

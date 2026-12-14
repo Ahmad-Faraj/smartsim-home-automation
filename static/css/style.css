@@ -171,3 +171,22 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .log-entry { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; font-size: 0.9rem; }
 .log-time { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .log-message { overflow-wrap: anywhere; }
+
+/* ---------- controls ---------- */
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.6rem; }
+.row input { flex: 1 1 10rem; min-width: 0; }
+input, select, button {
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+}
+button { cursor: pointer; font-weight: 600; border-color: var(--wall); }
+button:hover { background: var(--on-wash); }
+.device { cursor: pointer; }
+#inspector dd { overflow-wrap: anywhere; }
+#inspector .env-row { flex-direction: column; gap: 0; }
+#inspector dd { margin: 0; font-weight: 400; }
+#inspector > dd:first-child { font-weight: 700; margin-bottom: 0.3rem; }
