@@ -1,6 +1,8 @@
 from core.devices.base_device import Device
+from core.registry import register_device
 
 
+@register_device("motion_sensor")
 class MotionSensor(Device):
     """
     A motion sensor.
