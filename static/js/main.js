@@ -896,6 +896,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   byId("reset").addEventListener("click", () => call("POST", "/reset", undefined, "reset()"));
   byId("console-clear").addEventListener("click", clearConsole);
 
+  // Open or close the whole Interpreter panel; remember the choice.
+  const toggle = byId("console-toggle");
+  const setConsoleOpen = (isOpen) => {
+    toggle.setAttribute("aria-expanded", String(isOpen));
+    byId("side").classList.toggle("console-closed", !isOpen);
+    localStorage.setItem("smartsim-console", isOpen ? "open" : "closed");
+  };
+  toggle.addEventListener("click", () => setConsoleOpen(toggle.getAttribute("aria-expanded") !== "true"));
+  setConsoleOpen(localStorage.getItem("smartsim-console") !== "closed");
+
   try {
     render(await api("GET", "/state"));
   } catch (error) {

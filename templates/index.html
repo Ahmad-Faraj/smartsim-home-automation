@@ -36,16 +36,21 @@
       <div id="floor-plan" class="floor-plan"></div>
     </section>
 
-    <aside class="side">
+    <aside id="side" class="side">
       <section class="panel sidebar" aria-live="polite">
         <div id="details"></div>
       </section>
 
       <section class="panel console-panel" aria-labelledby="console-title">
         <div class="panel-head">
-          <h2 id="console-title"><span data-icon="terminal"></span>Interpreter</h2>
+          <h2 id="console-title">
+            <button id="console-toggle" type="button" class="section-toggle" aria-expanded="true" aria-controls="console-body">
+              <span data-icon="terminal"></span>Interpreter<span data-icon="down"></span>
+            </button>
+          </h2>
           <button id="console-clear" type="button" class="link">Clear</button>
         </div>
+        <div id="console-body" class="console-body">
         <form id="command-form" class="command-form">
           <span class="prompt" aria-hidden="true">&gt;</span>
           <input id="command-input" type="text" autocomplete="off" spellcheck="false" required
@@ -53,6 +58,7 @@
           <button type="submit" class="primary">Run</button>
         </form>
         <ol id="console" class="console"></ol>
+        </div>
       </section>
     </aside>
   </main>
