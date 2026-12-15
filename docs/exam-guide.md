@@ -7,28 +7,21 @@ The TA said the exam covers **sections 1 to 7** and focuses on three things:
 
 ## Your part (Group 11)
 
-The TA's exam focus is three topics: **`dis`**, **the destructor (`__del__`)** and **dispatch tables**.
-They are split into 8 parts, one per person, in Arabic alphabetical order: three on `dis`, three on the destructor and memory, and two on dispatch tables.
-Know your part well enough to explain any line, run its command and answer its question.
-Also read sections 4.1–4.3 so you can follow the other parts of your topic.
+Everyone learns the TA's three topics (sections 4.1–4.3). Each person owns one part and should be able to explain it line by line.
 
-| Who | Part | Code | Run | Be ready for |
-|---|---|---|---|---|
-| **Ahmed Faraj** | Dispatch 1: the lexer table | `SYMBOLS`, `HALF_OPERATORS` and `_read_symbol()` in `core/language/lexer.py` | `python -m pytest tests/test_lexer.py -q` | Change this if/elif chain into a dispatch table. Why try 2 characters before 1? |
-| **Ahmed Abdallah** | dis 1: reading the output | `dis.dis(Light.turn_on)` in `core/bytecode_demo.py`; `core/devices/light.py` | `python -m core.bytecode_demo` | Explain this dis output line by line: the columns, `LOAD_CONST`/`LOAD_FAST`/`STORE_ATTR`, `COMPARE_OP`, the jump and `>>`. |
-| **Ahmed Essam** | dis 2: the code object | `analyze()` in `core/bytecode_demo.py` (`dis.Bytecode`, `__code__`) | `python -m core.bytecode_demo` | What are `co_consts`, `co_varnames`, `co_names`, `co_stacksize`, `co_code`, and how does the arg index use them? |
-| **Basem Esam** | Dispatch 2: tables of functions | `COMPARISONS` and `NodeVisitor.visit` in `core/language/interpreter.py`; `_actions` / `register_action` in `core/registry.py`; `SOURCE_WRITERS` in `ast_nodes.py` | `python -m pytest tests/test_interpreter.py -q` | How does `COMPARISONS[op](left, right)` work? How does `visit` find `visit_Condition`? |
-| **Khaled Ghoneim** | Destructor 1: `__del__` and refcount | `__del__` in `core/devices/base_device.py`; `destructor()` in `core/memory_demo.py` | `python -m core.memory_demo` | When does `__del__` run? Why does `del light` print nothing while `other` still points to it? |
-| **Omar Ali** | Destructor 3: references and copies | `references()`, `identity_vs_equality()`, `aliasing()`, `copying_rooms()`, `pass_by_object_reference()` in `core/memory_demo.py` | `python -m core.memory_demo` | `is` vs `==`? What does aliasing do? `copy` vs `deepcopy`? What is pass-by-object-reference? |
-| **Mohamed Haggag** | Destructor 2: gc, cycles and Reset | `garbage_collector()`, `circular_references()` in `core/memory_demo.py`; `reset()` in `app.py` | `python -m core.memory_demo`, then press Reset in the app | Why can't a cycle be freed by refcount? What does `gc.collect()` do? Why do devices print "destroyed" on Reset? |
-| **Mostafa Mohamed** | dis 3: closures and versions | `dis.dis(register_device)` in `core/bytecode_demo.py`; `core/registry.py` | `python -m core.bytecode_demo` | What are `MAKE_CELL`, `LOAD_CLOSURE`, `LOAD_DEREF` vs `LOAD_FAST` vs `LOAD_GLOBAL`? Why does the output differ on 3.12 and 3.13? |
+| Name | Part | Code |
+|---|---|---|
+| Ahmed Faraj | Dispatch: the lexer table | [`SYMBOLS`](https://github.com/Ahmad-Faraj/smartsim-home-automation/blob/main/core/language/lexer.py#L60-L76) · [`_read_symbol`](https://github.com/Ahmad-Faraj/smartsim-home-automation/blob/main/core/language/lexer.py#L152-L162) |
+| Ahmed Abdallah | Bytecode: reading `dis` output | [Light.turn_on](https://github.com/Ahmad-Faraj/smartsim-home-automation/blob/main/core/devices/light.py#L12-L15) · [dis.dis](https://github.com/Ahmad-Faraj/smartsim-home-automation/blob/main/core/bytecode_demo.py#L14-L18) |
+| Ahmed Essam | Bytecode: the code object | [`__code__` fields](https://github.com/Ahmad-Faraj/smartsim-home-automation/blob/main/core/bytecode_demo.py#L20-L39) |
+| Basem Esam | Dispatch: tables of functions | [COMPARISONS + visit](https://github.com/Ahmad-Faraj/smartsim-home-automation/blob/main/core/language/interpreter.py#L28-L49) · [register_action](https://github.com/Ahmad-Faraj/smartsim-home-automation/blob/main/core/registry.py#L42-L62) · [SOURCE_WRITERS](https://github.com/Ahmad-Faraj/smartsim-home-automation/blob/main/core/language/ast_nodes.py#L102-L116) |
+| Khaled Ghoneim | Destructor: `__del__` and refcount | [`__del__`](https://github.com/Ahmad-Faraj/smartsim-home-automation/blob/main/core/devices/base_device.py#L52-L57) · [destructor demo](https://github.com/Ahmad-Faraj/smartsim-home-automation/blob/main/core/memory_demo.py#L64-L72) |
+| Omar Ali | Destructor: references and copies | [is, ==, aliasing, copy](https://github.com/Ahmad-Faraj/smartsim-home-automation/blob/main/core/memory_demo.py#L13-L62) |
+| Mohamed Haggag | Destructor: gc, cycles, Reset | [gc and cycles](https://github.com/Ahmad-Faraj/smartsim-home-automation/blob/main/core/memory_demo.py#L74-L98) · [`reset()`](https://github.com/Ahmad-Faraj/smartsim-home-automation/blob/main/app.py#L138-L144) |
+| Mostafa Mohamed | Bytecode: closures and versions | [register_device](https://github.com/Ahmad-Faraj/smartsim-home-automation/blob/main/core/registry.py#L30-L39) · [dis of a closure](https://github.com/Ahmad-Faraj/smartsim-home-automation/blob/main/core/bytecode_demo.py#L42-L44) |
 
-Backup: each topic group covers for each other.
-- `dis`: Ahmed Abdallah, Ahmed Essam, Mostafa.
-- Destructor: Khaled, Omar, Mohamed.
-- Dispatch tables: Ahmed Faraj, Basem.
-
-The web app and UI are not part of the course. Use them only to show your topic working (section 3).
+All the bytecode code is in [core/bytecode_demo.py](https://github.com/Ahmad-Faraj/smartsim-home-automation/blob/main/core/bytecode_demo.py), and the memory code is in [core/memory_demo.py](https://github.com/Ahmad-Faraj/smartsim-home-automation/blob/main/core/memory_demo.py).
+Run `python -m core.bytecode_demo` or `python -m core.memory_demo` to see your part working. Likely questions are in section 5.
 
 ## 1. Set up (once)
 
