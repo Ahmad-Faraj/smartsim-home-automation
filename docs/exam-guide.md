@@ -7,23 +7,28 @@ The TA said the exam covers **sections 1 to 7** and focuses on three things:
 
 ## Your part (Group 11)
 
-Everyone learns the three focus topics: `dis`, `__del__` and dispatch tables (sections 4.1–4.3).
-Then each person owns one part. You should be able to open your files and explain any line,
-run your command, and answer your question.
+The TA's exam focus is three topics: **`dis`**, **the destructor (`__del__`)** and **dispatch tables**.
+They are split into 8 parts, one per person: three on `dis`, three on the destructor and memory, and two on dispatch tables.
+Know your part well enough to explain any line, run its command and answer its question.
+Also read sections 4.1–4.3 so you can follow the other parts of your topic.
 
-| Who | Part | Files | Run | Prepare this question |
+| Who | Part | Code | Run | Be ready for |
 |---|---|---|---|---|
-| **Ahmed Essam** | Bytecode (Section 2) | `core/bytecode_demo.py` | `python -m core.bytecode_demo` | "Explain this `dis` output line by line." |
-| **Khaled Ghoneim** | Memory and the destructor (Lab 4) | `core/memory_demo.py`, `__del__` in `core/devices/base_device.py`, `reset()` in `app.py` | `python -m core.memory_demo`, then Reset in the app | "When does `__del__` run, and where does it run in your app?" |
-| **Ahmed Abdallah** | Lexer and dispatch tables (Lab 5, Lab 8) | `core/language/lexer.py` (`SYMBOLS`, `_read_symbol`), `COMPARISONS` in `core/language/interpreter.py` | `python -m pytest tests/test_lexer.py -q` | "Change this if/elif into a dispatch table." |
-| **Mostafa Mohamed** | Closures, decorators, metaprogramming (Labs 5, 7) | `core/registry.py`, `core/scheduler.py`, `core/dynamic_factory.py` | `python -m core.scheduler`, `python -m core.dynamic_factory` | "Why `nonlocal`? Why `@wraps`? What does `type()` with 3 arguments do?" |
-| **Mohamed Haggag** | Devices and the object model (Section 3, Lab 6) | `core/devices/` (all), `core/protocols.py` | `python -m core.devices.smart_plug` | "ABC or Protocol? What is the MRO of `SmartPlug`?" |
-| **Basem Esam** | Parser and AST (Labs 8–9) | `core/language/parser.py`, `core/language/ast_nodes.py`, `core/errors.py`, `docs/grammar.md` | `python -m pytest tests/test_parser.py -q` | "Walk through how `IF a > 1 AND b THEN turn_on(x)` becomes a tree." |
-| **Omar Ali** | Interpreter, house and the live demo (Labs 8–9) | `core/language/interpreter.py`, `validator.py`, `explain.py`, `core/house.py`, `core/simulation_engine.py` | the live demo (section 3) | "How does the visitor pick `visit_Condition`? Why don't you use `eval`?" |
-| **Ahmed Faraj** | Web app and UI | `app.py`, `static/js/main.js`, `static/css/style.css`, `templates/index.html`, `docs/api.md` | `python app.py` | "What happens from a button click to the light turning on?" |
+| **Ahmed Abdallah** | dis 1: reading the output | `dis.dis(Light.turn_on)` in `core/bytecode_demo.py`; `core/devices/light.py` | `python -m core.bytecode_demo` | Explain this dis output line by line: the columns, `LOAD_CONST`/`LOAD_FAST`/`STORE_ATTR`, `COMPARE_OP`, the jump and `>>`. |
+| **Ahmed Essam** | dis 2: the code object | `analyze()` in `core/bytecode_demo.py` (`dis.Bytecode`, `__code__`) | `python -m core.bytecode_demo` | What are `co_consts`, `co_varnames`, `co_names`, `co_stacksize`, `co_code`, and how does the arg index use them? |
+| **Ahmed Faraj** | Dispatch 1: the lexer table | `SYMBOLS`, `HALF_OPERATORS` and `_read_symbol()` in `core/language/lexer.py` | `python -m pytest tests/test_lexer.py -q` | Change this if/elif chain into a dispatch table. Why try 2 characters before 1? |
+| **Basem Esam** | Dispatch 2: tables of functions | `COMPARISONS` and `NodeVisitor.visit` in `core/language/interpreter.py`; `_actions` / `register_action` in `core/registry.py`; `SOURCE_WRITERS` in `ast_nodes.py` | `python -m pytest tests/test_interpreter.py -q` | How does `COMPARISONS[op](left, right)` work? How does `visit` find `visit_Condition`? |
+| **Khaled Ghoneim** | Destructor 1: `__del__` and refcount | `__del__` in `core/devices/base_device.py`; `destructor()` in `core/memory_demo.py` | `python -m core.memory_demo` | When does `__del__` run? Why does `del light` print nothing while `other` still points to it? |
+| **Mohamed Haggag** | Destructor 2: gc, cycles and Reset | `garbage_collector()`, `circular_references()` in `core/memory_demo.py`; `reset()` in `app.py` | `python -m core.memory_demo`, then press Reset in the app` | Why can't a cycle be freed by refcount? What does `gc.collect()` do? Why do devices print "destroyed" on Reset? |
+| **Mostafa Mohamed** | dis 3: closures and versions | `dis.dis(register_device)` in `core/bytecode_demo.py`; `core/registry.py` | `python -m core.bytecode_demo` | What are `MAKE_CELL`, `LOAD_CLOSURE`, `LOAD_DEREF` vs `LOAD_FAST` vs `LOAD_GLOBAL`? Why does the output differ on 3.12 and 3.13? |
+| **Omar Ali** | Destructor 3: references and copies | `references()`, `identity_vs_equality()`, `aliasing()`, `copying_rooms()`, `pass_by_object_reference()` in `core/memory_demo.py` | `python -m core.memory_demo` | `is` vs `==`? What does aliasing do? `copy` vs `deepcopy`? What is pass-by-object-reference? |
 
-Backup pairs, so a question is never left unanswered: Ahmed Essam with Khaled, Ahmed Abdallah with Basem,
-Mostafa with Mohamed, and Omar with Ahmed Faraj.
+Backup: each topic group covers for each other.
+- `dis`: Ahmed Abdallah, Ahmed Essam, Mostafa.
+- Destructor: Khaled, Mohamed, Omar.
+- Dispatch tables: Ahmed Faraj, Basem.
+
+The web app and UI are not part of the course. Use them only to show your topic working (section 3).
 
 ## 1. Set up (once)
 
